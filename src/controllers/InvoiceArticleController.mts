@@ -21,7 +21,7 @@ router.get('/',
         total: count[0][0]!.count,
         rows: data[0]
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       next(err.message);
     }
 
@@ -37,7 +37,7 @@ router.get('/:articleId',
     try {
       const data = await db.query("select * from invoice_article where invoice_id = ? and article_id = ?", [request.params.invoiceId, request.params.articleId]);
       response.send(data[0]);
-    } catch (err: any) {
+    } catch (err: unknown) {
       next(err.message);
     }
 
@@ -89,7 +89,7 @@ router.patch('/:articleId',
       response.send({
         id: request.params.articleId
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       next(err.message)
     }
 
@@ -113,7 +113,8 @@ router.delete('/:id',
       response.send({
         id: request.params.articleId
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
+
       next(err.message)
     }
 

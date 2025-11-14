@@ -1,5 +1,4 @@
 import jsPDF from 'jspdf';
-import type { IPDFBookOptions } from '../interfaces/IPDF.mjs';
 import { PDF_ORIENTATION_PORTRAIT, type IPDFOrientationValues, type IPDFPageOptions } from '../interfaces/IPDFPage.mjs';
 import { PDFBoxElement } from './PDFLayoutBox.mjs';
 import { PDFLayoutElement } from './PDFLayoutElement.mjs';
@@ -78,10 +77,7 @@ export class PDFPage {
     return  (height + this.contentHeight) < this.height;
   }
 
-  async render(ctx: { 
-    options?: IPDFBookOptions 
-  }) {
-
+  async render() {
     this._page.recalculate();
     this._page.render(this.topLeft);
   }  
