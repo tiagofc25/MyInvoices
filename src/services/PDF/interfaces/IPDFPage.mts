@@ -1,4 +1,3 @@
-export interface IPDFPageOptions {}
 
 export interface IPDFOrientationValues {
   PAGE_WIDTH: number;

@@ -1,0 +1,8 @@
+/.raw-data
+
+build
+node_modules
+
+docker-compose.dev.yml
+
+/.devcontainer

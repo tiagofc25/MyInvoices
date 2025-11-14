@@ -3,7 +3,6 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { DB } from "../services/ORM/DB.mjs";
 import { PDFInvoice } from "../services/PDF/PDFInvoice.mjs";
 import type { IPDFInvoiceDocument } from "../services/PDF/interfaces/IPDFInvoice.mjs";
-import stream from "stream";
 
 const router = Router({ mergeParams: true });
 
@@ -77,7 +76,7 @@ router.patch('/:invoiceId',
     const db = DB.Connection;
 
     try {
-      const result = await db.query<ResultSetHeader>(
+      await db.query<ResultSetHeader>(
         'update invoice set ? where invoice_id = ?',
         [request.body, request.params.invoiceId]
       );
@@ -99,7 +98,7 @@ router.delete('/:id',
     const db = DB.Connection;
 
     try {
-      const result = await db.query<ResultSetHeader>(
+      await db.query<ResultSetHeader>(
         'delete from invoice where invoice_id = ?',
         request.params.id
       );
