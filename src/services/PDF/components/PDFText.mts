@@ -26,7 +26,7 @@ export class PDFTextElement extends PDFBoxElement {
     pts?: number|undefined,
     addError?: number
   }) {
-    doc.setFont(undefined as unknown, options.weight);
+    doc.setFont('' as string, options.weight);
     doc.setFontSize(options.pts ?? 10);
     return (doc.getTextDimensions(text)).w + (options.addError ?? 0);
   }
@@ -39,7 +39,7 @@ export class PDFTextElement extends PDFBoxElement {
     this.doc.setFontSize(this.options.pts ?? 10);
     const size = this.doc.getTextDimensions(this.options.text || '', {
       maxWidth: (fixedWidth > 0 ? fixedWidth : undefined)
-    } as unknown);
+    } as any);
     
     
     
