@@ -44,7 +44,7 @@ export class PDFBook {
   }
 
   addPage() {
-    const page = new PDFPage(this._doc, {});
+    const page = new PDFPage(this._doc);
     this._pages.push(page);
     return page;
   }
@@ -55,9 +55,7 @@ export class PDFBook {
         this._doc.addPage();
       }
 
-      await this._pages[i]!.render({
-        options: this.options,
-      });
+      await this._pages[i]!.render();
     }
   }
 
