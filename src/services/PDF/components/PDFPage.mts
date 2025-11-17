@@ -1,5 +1,5 @@
 import jsPDF from 'jspdf';
-import { PDF_ORIENTATION_PORTRAIT, type IPDFOrientationValues, type IPDFPageOptions } from '../interfaces/IPDFPage.mjs';
+import { PDF_ORIENTATION_PORTRAIT, type IPDFOrientationValues } from '../interfaces/IPDFPage.mjs';
 import { PDFBoxElement } from './PDFLayoutBox.mjs';
 import { PDFLayoutElement } from './PDFLayoutElement.mjs';
 import { PDFCoordinate } from './PDFUnits.mjs';
@@ -10,7 +10,7 @@ export class PDFPage {
   private _orientationValues: IPDFOrientationValues;
   private _page: PDFBoxElement;
 
-  constructor(private doc: jsPDF, private options?: IPDFPageOptions) {
+  constructor(private doc: jsPDF) {
     this._orientationValues =  PDF_ORIENTATION_PORTRAIT;
 
     this._page = new PDFBoxElement(doc, {
