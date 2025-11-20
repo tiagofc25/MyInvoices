@@ -1,5 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
-import { InfoService } from './info.service';
+import { InfoService } from '../service/info.service';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 
 @ApiTags('info')
@@ -13,4 +13,4 @@ export class InfoController {
   getInfo(): string {
     return this.infoService.getInfo()
   }
-}
+} 
