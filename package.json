@@ -6,11 +6,13 @@
   "author": "",
   "type": "module",
   "main": "index.js",
-  "scripts": {
-    "build": "tsc",
-    "dev": "nodemon --watch 'src/**/*.ts' --exec 'tsx' src/api.ts",
-    "start": "node build/api.js",
-    "prod": "npm run build && npm run start"
+"scripts": {
+  "build": "npm run lint && tsc",
+  "dev": "nodemon --watch 'src/**/*.ts' --exec 'tsx' src/api.ts",
+  "start": "node build/api.js",
+  "prod": "npm run build && npm run start",
+  "lint": "eslint .",
+  "lint:fix": "eslint . --fix"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

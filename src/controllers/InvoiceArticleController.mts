@@ -22,7 +22,9 @@ router.get('/',
         rows: data[0]
       });
     } catch (err: unknown) {
-      next(err.message);
+      if (err instanceof Error) {
+        next(err.message);
+      }
     }
 
   }
@@ -38,7 +40,9 @@ router.get('/:articleId',
       const data = await db.query("select * from invoice_article where invoice_id = ? and article_id = ?", [request.params.invoiceId, request.params.articleId]);
       response.send(data[0]);
     } catch (err: unknown) {
-      next(err.message);
+      if (err instanceof Error) {
+        next(err.message);
+      }
     }
 
   }
@@ -65,8 +69,10 @@ router.put('/',
       response.send({
         id: result[0].insertId
       });
-    } catch (err: any) {
-      next(err.message)
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        next(err.message);
+      }
     }
 
   }
@@ -90,7 +96,9 @@ router.patch('/:articleId',
         id: request.params.articleId
       });
     } catch (err: unknown) {
-      next(err.message)
+      if (err instanceof Error) {
+        next(err.message);
+      }
     }
 
   }
@@ -115,7 +123,9 @@ router.delete('/:id',
       });
     } catch (err: unknown) {
 
-      next(err.message)
+      if (err instanceof Error) {
+        next(err.message);
+      }
     }
 
   }

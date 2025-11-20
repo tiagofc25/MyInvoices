@@ -62,7 +62,7 @@ export class PDFLayoutElement {
     this.renderChildren(pt);
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-empty-function, @typescript-eslint/no-unused-vars
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   protected drawSelf(pt: PDFCoordinate) {
     
   }
