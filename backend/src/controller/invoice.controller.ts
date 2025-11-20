@@ -1,6 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
-import { InvoiceService } from './invoice.service';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { InvoiceService } from 'src/service/invoice.service';
 
 @ApiTags('invoices')
 @Controller('invoices')

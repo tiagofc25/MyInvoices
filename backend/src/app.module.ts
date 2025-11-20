@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { InfoModule } from './info/info.module';
-import { InvoiceModule } from './invoice/invoice.module';
+import { InfoModule } from './module/info.module';
+import { InvoiceModule } from './module/invoice.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
+import { ArticleController } from './controller/article.controller';
 
 @Module({
   imports: [
@@ -24,7 +25,7 @@ import { ConfigModule } from '@nestjs/config';
       }),
     }),
   ],
-  controllers: [AppController],
+  controllers: [AppController, ArticleController],
   providers: [AppService],
 })
 export class AppModule {}

@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { InfoController } from './info.controller';
-import { InfoService } from './info.service';
+import { InfoController } from '../controller/info.controller';
+import { InfoService } from '../service/info.service';
 
 @Module({
   controllers: [InfoController],
