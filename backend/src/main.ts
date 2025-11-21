@@ -1,11 +1,19 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { ValidationPipe } from '@nestjs/common';
+import { ConsoleLogger, ValidationPipe } from '@nestjs/common';
+import { requestLogMiddleware } from './utils/requestLog.middleware';
 
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+ const app = await NestFactory.create(AppModule, {
+    logger: new ConsoleLogger({
+      prefix: 'MyInvoice-backend',
+      json: (process.env.NODE_ENV === 'production'),//juste poru dire que si on est en prod ça met en json sinon ça l'affiche en text brut si dev
+    }),
+  });
+
+  app.use(requestLogMiddleware());
 
   const config = new DocumentBuilder()
     .setTitle('My Invoice API')
