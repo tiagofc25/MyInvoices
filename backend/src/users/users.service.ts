@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { User } from './users.entity';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
-import { SignUpDto } from '../auth/dto/signup.sto';
+import { SignUpDto } from '../auth/dto/signup.dto';
 
 
 @Injectable()

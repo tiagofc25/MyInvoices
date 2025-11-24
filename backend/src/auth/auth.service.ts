@@ -2,8 +2,8 @@ import { Injectable, UnauthorizedException, BadRequestException, NotFoundExcepti
 import { UsersService } from '../users/users.service';
 import * as bcrypt from 'bcrypt';
 import { User } from '../users/users.entity';
-import { SignUpDto } from './dto/signup.sto';
-import { SignInDto } from './dto/signin.sto';
+import { SignUpDto } from './dto/signup.dto';
+import { SignInDto } from './dto/signin.dto';
 import { JwtService } from '@nestjs/jwt';
 
 export type SignInResponse = {

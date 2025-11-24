@@ -1,8 +1,8 @@
 
 import { Body, Controller, Post, HttpCode, HttpStatus, UseInterceptors } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { SignInDto } from './dto/signin.sto';
-import { SignUpDto } from './dto/signup.sto';
+import { SignInDto } from './dto/signin.dto';
+import { SignUpDto } from './dto/signup.dto';
 import { ClassSerializerInterceptor } from '@nestjs/common';
 
 
