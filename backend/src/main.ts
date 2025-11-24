@@ -3,9 +3,9 @@ import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
 
-
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
 
   const config = new DocumentBuilder()
     .setTitle('My Invoice API')
@@ -22,6 +22,7 @@ async function bootstrap() {
     transform: true,
   }));
   
-  await app.listen(process.env.PORT ?? 3000);
+  const port = 3000;
+  await app.listen(port);
 }
 bootstrap();
