@@ -11,7 +11,17 @@ import { config } from './config/config';
 import { ConfigModule } from '@nestjs/config';
 import { ConfigService } from '@nestjs/config';
 import { User } from './users/users.entity';
-
+import { Company } from './Company/Company.entity';
+import { UserRole } from './UserRoles/UserRoles.entity';
+import { Profile } from './Profile/Profile.entity';
+import { Attachment } from './Attachment/Attachment.entity';
+import { Invoice } from './Invoice/Invoice.entity';
+import { InvoiceArticle } from './InvoiceArticle/InvoiceArticle.entity';
+import { InvoiceSequence } from './InvoiceSequence/InvoiceSequence.entity';
+import { PaymentMethod } from './PaymentMethod/PaymentMethod.entity';
+import { Article } from './Article/Article.entity';
+import { Client } from './Client/Client.entity';
+import { Permission } from './Permission/Permission.entitty';
 
 
 @Module({
@@ -31,7 +41,7 @@ import { User } from './users/users.entity';
         username: configService.get<string>('db_user'),
         password: configService.get<string>('db_password'),
         database: configService.get<string>('db_name'),
-        entities: [User],
+        entities: [User, Company, UserRole, Profile, Attachment, Invoice, InvoiceArticle, InvoiceSequence, PaymentMethod, Article, Client, Permission],
         synchronize: true,
         autoLoadEntities: true,
       }),
