@@ -4,7 +4,6 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ConsoleLogger, ValidationPipe } from '@nestjs/common';
 import { requestLogMiddleware } from './utils/requestLog.middleware';
 
-
 async function bootstrap() {
  const app = await NestFactory.create(AppModule, {
     logger: new ConsoleLogger({
@@ -14,6 +13,7 @@ async function bootstrap() {
   });
 
   app.use(requestLogMiddleware());
+
 
   const config = new DocumentBuilder()
     .setTitle('My Invoice API')
@@ -30,6 +30,7 @@ async function bootstrap() {
     transform: true,
   }));
   
-  await app.listen(process.env.PORT ?? 3000);
+  const port = 3000;
+  await app.listen(port);
 }
 bootstrap();

@@ -13,6 +13,7 @@ import { Company } from '../Company/Company.entity';
 import { UserRole } from '../UserRoles/UserRoles.entity';
 import { Profile } from '../Profile/Profile.entity';
 import { Attachment } from '../Attachment/Attachment.entity';
+import { Exclude } from 'class-transformer';
 
 @Entity('users')
 export class User {
@@ -26,7 +27,8 @@ export class User {
   email: string;
 
   @Column({ type: 'varchar', length: 255 })
-  password_hash: string;
+  @Exclude()
+  password: string;
 
   @Column({ type: 'boolean', default: true })
   is_active: boolean;

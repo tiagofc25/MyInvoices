@@ -7,7 +7,7 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { User } from '../User/User.entity';
+import { User } from '../users/users.entity';
 
 export type EntityType =
   | 'company_logo'

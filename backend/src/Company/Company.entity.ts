@@ -6,7 +6,7 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { User } from '../User/User.entity';
+import { User } from '../users/users.entity';
 import { Client } from '../Client/Client.entity';
 import { PaymentMethod } from '../PaymentMethod/PaymentMethod.entity';
 import { Invoice } from '../Invoice/Invoice.entity';

@@ -1,5 +1,5 @@
 import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
-import { User } from '../User/User.entity';
+import { User } from '../users/users.entity';
 import { Permission } from '../Permission/Permission.entitty';
 
 @Entity('userroles')
