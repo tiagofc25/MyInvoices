@@ -1,12 +1,12 @@
 services:
-  api:  # ← 2 espaces
-    image: node:20-alpine  # ← 4 espaces
+  api: # ← 2 espaces
+    image: node:20-alpine # ← 4 espaces
     working_dir: /app
     command: sh -c "npm install && npm run start:dev"
     ports:
-      - "3000:3000"
+      - '3000:3000'
     env_file:
-      - ../../.env 
+      - ../../.env
     volumes:
       - ../../:/app
     networks:
@@ -14,22 +14,23 @@ services:
     depends_on:
       - dbms
     labels:
-      api_logging: "true"   
-      
-  dbms:  # ← 2 espaces
+      api_logging: 'true'
+
+  dbms: # ← 2 espaces
     image: mariadb:latest
     platform: linux/amd64
     restart: always
     ports:
-      - "3309:3306"
-    environment: 
+      - '3309:3306'
+    environment:
       - MYSQL_ALLOW_EMPTY_PASSWORD=false
       - MYSQL_ROOT_PASSWORD=rootpassword
       - MYSQL_DATABASE=my_invoice
-    command: [
-      "--character-set-server=utf8mb4",
-      "--collation-server=utf8mb4_unicode_ci",
-    ]
+    command:
+      [
+        '--character-set-server=utf8mb4',
+        '--collation-server=utf8mb4_unicode_ci',
+      ]
     volumes:
       - ../../.raw-data:/var/lib/mysql
     networks:

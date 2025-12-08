@@ -9,10 +9,10 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { Company } from '../Company/Company.entity';
-import { UserRole } from '../UserRoles/UserRoles.entity';
-import { Profile } from '../Profile/Profile.entity';
-import { Attachment } from '../Attachment/Attachment.entity';
+import { Company } from 'src/company/entities/company.entity';
+import { UserRole } from 'src/user-roles/entities/user-role.entity';
+import { Profile } from 'src/profile/entities/profile.entity';
+import { Attachment } from 'src/attachment/entities/attachment.entity';
 import { Exclude } from 'class-transformer';
 
 @Entity('users')

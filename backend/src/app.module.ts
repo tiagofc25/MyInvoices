@@ -1,28 +1,40 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { InfoModule } from './module/info.module';
-import { InvoiceModule } from './module/invoice.module';
+
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ArticleController } from './controller/article.controller';
+import { ArticleController } from './article/article.controller';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { config } from './config/config';
 import { ConfigModule } from '@nestjs/config';
 import { ConfigService } from '@nestjs/config';
 import { User } from './users/users.entity';
-import { Company } from './Company/Company.entity';
-import { UserRole } from './UserRoles/UserRoles.entity';
-import { Profile } from './Profile/Profile.entity';
-import { Attachment } from './Attachment/Attachment.entity';
-import { Invoice } from './Invoice/Invoice.entity';
-import { InvoiceArticle } from './InvoiceArticle/InvoiceArticle.entity';
-import { InvoiceSequence } from './InvoiceSequence/InvoiceSequence.entity';
-import { PaymentMethod } from './PaymentMethod/PaymentMethod.entity';
-import { Article } from './Article/Article.entity';
-import { Client } from './Client/Client.entity';
-import { Permission } from './Permission/Permission.entitty';
-
+import { Company } from './company/entities/company.entity';
+import { UserRole } from './user-roles/entities/user-role.entity';
+import { Profile } from './profile/entities/profile.entity';
+import { Attachment } from './attachment/entities/attachment.entity';
+import { Invoice } from './invoice/entities/invoice.entity';
+import { InvoiceArticle } from './invoice-article/entities/invoice-article.entity';
+import { InvoiceSequence } from './invoice-sequence/entities/invoice-sequence.entity';
+import { PaymentMethod } from './payment-method/entities/payment-method.entity';
+import { Article } from './article/entities/article.entity';
+import { Client } from './client/entities/client.entity';
+import { Permission } from './permission/entities/permission.entity';
+import { ArticleModule } from './article/article.module';
+import { CompanyModule } from './company/company.module';
+import { AttachmentModule } from './attachment/attachment.module';
+import { ClientModule } from './client/client.module';
+import { InvoiceModule } from './invoice/invoice.module';
+import { InvoiceArticleModule } from './invoice-article/invoice-article.module';
+import { InvoiceSequenceModule } from './invoice-sequence/invoice-sequence.module';
+import { PaymentModule } from './payment/payment.module';
+import { PaymentMethodModule } from './payment-method/payment-method.module';
+import { PaymentStatusModule } from './payment-status/payment-status.module';
+import { PermissionModule } from './permission/permission.module';
+import { ProfileModule } from './profile/profile.module';
+import { UserRolesModule } from './user-roles/user-roles.module';
+import { InfoModule } from './info/info.module';
 
 @Module({
   imports: [
@@ -41,7 +53,20 @@ import { Permission } from './Permission/Permission.entitty';
         username: configService.get<string>('db_user'),
         password: configService.get<string>('db_password'),
         database: configService.get<string>('db_name'),
-        entities: [User, Company, UserRole, Profile, Attachment, Invoice, InvoiceArticle, InvoiceSequence, PaymentMethod, Article, Client, Permission],
+        entities: [
+          User,
+          Company,
+          UserRole,
+          Profile,
+          Attachment,
+          Invoice,
+          InvoiceArticle,
+          InvoiceSequence,
+          PaymentMethod,
+          Article,
+          Client,
+          Permission,
+        ],
         synchronize: true,
         autoLoadEntities: true,
       }),
@@ -49,6 +74,18 @@ import { Permission } from './Permission/Permission.entitty';
     }),
     AuthModule,
     UsersModule,
+    ArticleModule,
+    CompanyModule,
+    AttachmentModule,
+    ClientModule,
+    InvoiceArticleModule,
+    InvoiceSequenceModule,
+    PaymentModule,
+    PaymentMethodModule,
+    PaymentStatusModule,
+    PermissionModule,
+    ProfileModule,
+    UserRolesModule,
   ],
   controllers: [AppController, ArticleController],
   providers: [AppService],
