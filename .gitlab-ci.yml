@@ -1,0 +1,58 @@
+stages:  
+  - test
+
+unit-testing-job:      
+  stage: test        
+  image: node:24     
+  tags:              
+    - general
+  only:              
+    - main
+    - merge_requests
+    - feat/ci
+  artifacts:         
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/cobertura-coverage.xml
+  coverage: '/Statements\s*: \d+\.\d+/'
+  script:           
+    - npm install
+    - npm run test:cov    
+
+integration-testing-job:      
+  stage: test      
+  image: node:24
+  tags:
+    - general
+  only:
+    - main
+    - merge_requests
+    - feat/ci
+  services:      
+    - name: mariadb:10
+      alias: dbms      
+      command: [
+        "--character-set-server=utf8mb4",
+        "--collation-server=utf8mb4_unicode_ci"
+      ]
+      variables:
+        MYSQL_ALLOW_EMPTY_PASSWORD: "false"
+        MYSQL_ROOT_PASSWORD: "rootpassword"
+        MYSQL_DATABASE: "my_invoice_test"
+  variables:
+    DB_HOST: dbms
+    DB_PORT: "3306"
+    DB_USERNAME: root
+    DB_PASSWORD: rootpassword
+    DB_DATABASE: my_invoice_test
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/cobertura-coverage.xml
+  coverage: '/Statements\s*: \d+\.\d+/'
+  script:
+    - sleep 15
+    - npm install
+    - npm run test:integration:cov
