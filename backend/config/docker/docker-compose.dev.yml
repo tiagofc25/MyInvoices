@@ -12,7 +12,8 @@ services:
     networks:
       - api-network
     depends_on:
-      - dbms
+      dbms: 
+        condition: service_healthy
     labels:
       api_logging: 'true'
 
@@ -33,8 +34,15 @@ services:
       ]
     volumes:
       - ../../.raw-data:/var/lib/mysql
+      - ../sql/setup.sql:/docker-entrypoint-initdb.d/01-setup.sql
     networks:
       - api-network
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
 networks:
   api-network:
