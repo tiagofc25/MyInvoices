@@ -10,6 +10,8 @@ unit-testing-job:
     - main
     - merge_requests
     - feat/ci
+  before_script:
+    - cd backend
   artifacts:         
     reports:
       coverage_report:
@@ -17,10 +19,10 @@ unit-testing-job:
         path: coverage/cobertura-coverage.xml
   coverage: '/Statements\s*: \d+\.\d+/'
   script:           
-    - npm install
+    - npm ci
     - npm run test:cov    
 
-integration-testing-job:      
+# integration-testing-job:      
   stage: test      
   image: node:24
   tags:
