@@ -1,0 +1,28 @@
+variables:
+  BACKEND_DIR: backend
+
+unit-testing-job:      
+  stage: test        
+  image: node:24     
+  tags:              
+    - general
+  only:              
+    - main
+    - merge_requests
+  before_script:
+    - cd $BACKEND_DIR
+    - npm ci --prefer-offline --no-audit
+  script:
+    - npm run test:cov
+  after_script:
+    - cd $BACKEND_DIR
+  artifacts:         
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: $BACKEND_DIR/coverage/cobertura-coverage.xml
+    paths:
+      - $BACKEND_DIR/coverage/
+    expire_in: 1 week
+    when: always
+  coverage: '/Statements\s*:\s*(\d+\.\d+)%/'
