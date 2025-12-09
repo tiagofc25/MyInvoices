@@ -9,7 +9,6 @@ unit-testing-job:
   only:              
     - main
     - merge_requests
-    - feat/ci
   before_script:
     - cd $BACKEND_DIR
     - npm ci --prefer-offline --no-audit
