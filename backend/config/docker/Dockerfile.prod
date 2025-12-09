@@ -1,12 +1,20 @@
-FROM node:20-alpine AS api-builder
+FROM node:20-alpine AS builder
+
 WORKDIR /app
-COPY . .
-RUN npm install
+
+COPY backend/package*.json ./
+RUN npm ci
+
+COPY backend .
 RUN npm run build
 
-FROM node:20-alpine AS api
+
+FROM node:20-alpine
+
 WORKDIR /app
-COPY --from=api-builder /app/dist ./dist
-COPY package* ./
-RUN npm install --omit=dev
-CMD ["npm", "run", "start:prod"]
+
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+COPY backend/package.json ./
+
+CMD ["node", "dist/main.js"]
