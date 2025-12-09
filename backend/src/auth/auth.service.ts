@@ -10,6 +10,7 @@ import { SignUpDto } from './dto/signup.dto';
 import { SignInDto } from './dto/signin.dto';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import { RefreshTokenUserNotFoundException } from './exceptions/auth.exceptions';
 
 export type AuthTokens = {
   access_token: string;
@@ -60,35 +61,31 @@ export class AuthService {
     });
   }
 
-  async refreshAccessToken(refreshToken: string): Promise<AuthTokens> {
+  async refreshAccessToken(payload: { sub: number}): Promise<AuthTokens> {
     try {
-      const decoded = this.jwtService.verify(refreshToken, {
-        secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
-      });
-
-      const user = await this.usersService.findById(decoded.sub);
+      const user = await this.usersService.findById(payload.sub);
 
       if (!user || !user.is_active) {
-        throw new UnauthorizedException('Invalid refresh token');
+        throw new RefreshTokenUserNotFoundException();
       }
 
       return this.generateTokens(user);
     } catch (error) {
-      throw new UnauthorizedException('Invalid or expired refresh token');
+      throw error;
     }
   }
 
   private generateTokens(user: User): AuthTokens {
-    const payload = { sub: user.id, email: user.email };
+    const payload = { sub: user.id };
 
     const access_token = this.jwtService.sign(payload, {
       secret: this.configService.get<string>('JWT_SECRET'),
-      expiresIn: '15m',
+      expiresIn: '5m',
     });
 
     const refresh_token = this.jwtService.sign(payload, {
       secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
-      expiresIn: '7d',
+      expiresIn: '1d',
     });
 
     return { access_token, refresh_token };
