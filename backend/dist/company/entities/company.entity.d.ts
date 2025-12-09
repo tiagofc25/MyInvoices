@@ -1,0 +1,34 @@
+import { User } from 'src/users/users.entity';
+import { Client } from 'src/client/entities/client.entity';
+import { PaymentMethod } from 'src/payment-method/entities/payment-method.entity';
+import { Invoice } from 'src/invoice/entities/invoice.entity';
+import { Article } from 'src/article/entities/article.entity';
+import { InvoiceSequence } from 'src/invoice-sequence/entities/invoice-sequence.entity';
+export declare class Company {
+    id: number;
+    name: string;
+    legal_form: string;
+    capital: number;
+    siret: string;
+    rcs_city: string;
+    rcs: string;
+    tva_intracom: string;
+    street_number: string;
+    rm: string;
+    street: string;
+    postal_code: string;
+    city: string;
+    country: string;
+    email: string;
+    phone_number: string;
+    logo_url: string;
+    activity_category: string;
+    created_at: Date;
+    updated_at: Date;
+    users: User[];
+    clients: Client[];
+    payment_methods: PaymentMethod[];
+    invoices: Invoice[];
+    articles: Article[];
+    invoice_sequences: InvoiceSequence[];
+}
