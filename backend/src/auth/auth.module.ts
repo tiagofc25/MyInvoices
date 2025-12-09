@@ -3,14 +3,12 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { UsersModule } from '../users/users.module';
 import { JwtModule } from '@nestjs/jwt';
-import { JWT_CONSTANTS } from './constants';
+import { ConfigModule } from '@nestjs/config';
  
 
 @Module({
-  imports: [UsersModule, JwtModule.register({
+  imports: [UsersModule, ConfigModule, JwtModule.register({
     global: true,
-    secret: JWT_CONSTANTS.secret,
-    signOptions: { expiresIn: '1h' },
   })],
   controllers: [AuthController],
   providers: [AuthService]

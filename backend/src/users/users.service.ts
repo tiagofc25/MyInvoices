@@ -16,6 +16,11 @@ export class UsersService {
     return user ? user : undefined;
   }
 
+  async findById(id: number): Promise<User | undefined> {
+    const user = await this.usersRepository.findOne({ where: { id } });
+    return user ?? undefined;
+  }
+
   async create(userDto: SignUpDto): Promise<User> {
     const newUser = this.usersRepository.create(userDto);
     return this.usersRepository.save(newUser);
