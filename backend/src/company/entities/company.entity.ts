@@ -22,12 +22,12 @@ export class Company {
   name: string;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
-  legal_form: string; // SASU, SAS, SARL, etc.
+  legal_form: string;
 
   @Column({ type: 'decimal', nullable: true })
   capital: number;
 
-  @Column({ type: 'varchar', length: 255, nullable: true })
+  @Column({ type: 'varchar', length: 255, nullable: false })
   siret: string;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
