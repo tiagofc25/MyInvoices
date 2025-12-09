@@ -3,6 +3,7 @@ import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from
 import { JwtService } from '@nestjs/jwt';
 import { Observable } from 'rxjs';
 import { ConfigService } from '@nestjs/config';
+import { AccessTokenExpiredException, AccessTokenMissingException } from '../exceptions/auth.exceptions';
 
 
 @Injectable()
@@ -17,7 +18,7 @@ export class AuthGuard implements CanActivate {
     const token = this.extractTokenFromHeader(request);
 
     if (!token) {
-      throw new UnauthorizedException('Unauthorized');
+      throw new AccessTokenMissingException();
     }
 
     try {
@@ -27,7 +28,7 @@ export class AuthGuard implements CanActivate {
 
       request.user = payload;
     } catch (error) {
-      throw new UnauthorizedException('Token has expired');
+      throw new AccessTokenExpiredException();
     }
 
     return true;
