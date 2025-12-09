@@ -67,7 +67,7 @@ import { InfoModule } from './info/info.module';
           Client,
           Permission,
         ],
-        synchronize: true,
+        synchronize: process.env.NODE_ENV === 'development',
         autoLoadEntities: true,
       }),
       inject: [ConfigService],
