@@ -1,6 +1,10 @@
 variables:
   BACKEND_DIR: backend
 
+stages:  
+  - test
+  - build
+
 unit-testing-job:      
   stage: test        
   image: node:24     
@@ -26,3 +30,30 @@ unit-testing-job:
     expire_in: 1 week
     when: always
   coverage: '/Statements\s*:\s*(\d+\.\d+)%/'
+
+
+build-job:
+  stage: build
+  tags:
+    - general
+  rules:
+    - if: $CI_COMMIT_TAG
+  image: docker:20.10.16
+  services:
+    - name: docker:20.10.16-dind
+      alias: docker
+  variables:
+    IMAGE_TAG: $CI_REGISTRY_IMAGE/api-$CI_COMMIT_REF_NAME:$CI_COMMIT_SHORT_SHA
+    VERSIONED_TAG: $CI_REGISTRY_IMAGE/api-prod:$CI_COMMIT_TAG
+    LATEST_TAG: $CI_REGISTRY_IMAGE/api-prod:latest
+  script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    # Créer l'image docker
+    - docker build --pull -t $IMAGE_TAG -f ./config/docker/Dockerfile.prod .
+    # Retagger l'image avec le tag fourni
+    - echo "Push image with versioned tag"
+    - docker tag $IMAGE_TAG $VERSIONED_TAG     
+    - docker push $VERSIONED_TAG              
+    - docker tag $IMAGE_TAG $LATEST_TAG     
+    - docker push $LATEST_TAG              
+    - echo "Done."
