@@ -1,6 +1,6 @@
 variables:
   BACKEND_DIR: backend
-  VPS_USER: root
+  VPS_USER: myinvoice
   VPS_IP: 51.15.249.174
 
 stages:  
@@ -67,9 +67,6 @@ deploy-job:
     - if: $CI_COMMIT_TAG 
       when: manual
   image: alpine:latest
-  variables:
-    VPS_USER: myinvoice
-    VPS_IP: groupe07.glassworks-playground.fr
   script:    
     - chmod og= $SSH_PRIVATE_KEY
     - apk update && apk add openssh-client
