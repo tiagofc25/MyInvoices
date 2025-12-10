@@ -3,6 +3,6 @@ import { Injectable } from '@nestjs/common';
 @Injectable()
 export class InfoService {
   getInfo(): string {
-    return 'Hello from NestJS double binkls!';
+    return 'CI/CD is working!';
   }
 }
