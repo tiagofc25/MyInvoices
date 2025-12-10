@@ -68,6 +68,6 @@ deploy-job:
       when: manual
   image: alpine:latest
   script:    
-    - chmod og= $SSH_PRIVATE_KEY
+    - chmod 600 $SSH_PRIVATE_KEY
     - apk update && apk add openssh-client
     - ssh -i $SSH_PRIVATE_KEY -o StrictHostKeyChecking=no $VPS_USER@$VPS_IP "cd ~/app && docker compose pull api && docker compose up --force-recreate api -d"
