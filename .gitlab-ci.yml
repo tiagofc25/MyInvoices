@@ -2,6 +2,7 @@ variables:
   BACKEND_DIR: backend
   VPS_USER: myinvoice
   VPS_IP: 51.15.249.174
+  FRONTEND_DIR: frontend
 
 stages:  
   - test
