@@ -76,13 +76,6 @@ build-frontend:
     VERSIONED_TAG: $CI_REGISTRY_IMAGE/frontend-prod:$CI_COMMIT_TAG
     LATEST_TAG: $CI_REGISTRY_IMAGE/frontend-prod:latest
   script:
-    - echo "=== Listing frontend directory ==="
-    - ls -la ./$FRONTEND_DIR/
-    - ls -la ./$FRONTEND_DIR/config/
-    - ls -la ./$FRONTEND_DIR/config/nginx/
-    - echo "=== Dockerfile content ==="
-    - cat ./$FRONTEND_DIR/config/docker/Dockerfile.prod
-    - echo "=== Building ==="
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
     - docker build --pull -t $IMAGE_TAG -f $FRONTEND_DIR/config/docker/Dockerfile.prod ./$FRONTEND_DIR
     - docker tag $IMAGE_TAG $VERSIONED_TAG     
