@@ -2,7 +2,6 @@ variables:
   BACKEND_DIR: backend
   VPS_USER: myinvoice
   VPS_IP: groupe07.glassworks-playground.fr
-  SSH_PRIVATE_KEY: $SSH_PRIVATE_KEY
 
 stages:  
   - test
