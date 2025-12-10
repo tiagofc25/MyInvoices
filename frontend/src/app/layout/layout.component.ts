@@ -50,7 +50,7 @@ interface MenuItem {
         class="fixed top-0 left-0 h-full w-64 bg-white border-r border-gray-200 z-50 transform transition-transform duration-300 ease-in-out lg:translate-x-0"
       >
         <div class="h-16 flex items-center justify-between px-6 border-b border-gray-200">
-          <h1 class="text-xl font-bold text-primary-600">InvoiceApp</h1>
+          <h1 class="text-xl font-bold text-primary-600">Invoices Grp7</h1>
           <button 
             (click)="closeSidebar()" 
             class="lg:hidden p-2 rounded-lg hover:bg-gray-100"
