@@ -41,7 +41,6 @@ export class AuthService {
     }
 
     return this.generateTokens(user);
-
   }
 
   async signUp(signUpDto: SignUpDto): Promise<User> {
@@ -61,7 +60,7 @@ export class AuthService {
     });
   }
 
-  async refreshAccessToken(payload: { sub: number}): Promise<AuthTokens> {
+  async refreshAccessToken(payload: { sub: number }): Promise<AuthTokens> {
     try {
       const user = await this.usersService.findById(payload.sub);
 
@@ -90,5 +89,4 @@ export class AuthService {
 
     return { access_token, refresh_token };
   }
-  
 }
