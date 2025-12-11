@@ -71,6 +71,8 @@ integration-testing-job:
     - npm run test:integration:cov
 
   artifacts:
+    when: always
+    expire_in: 1 week
     reports:
       coverage_report:
         coverage_format: cobertura
