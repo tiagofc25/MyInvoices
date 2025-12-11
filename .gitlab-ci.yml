@@ -55,11 +55,11 @@ integration-testing-job:
         MYSQL_ROOT_PASSWORD: "rootpassword"
         MYSQL_DATABASE: "my_invoice_test"
   variables:
-  DB_HOST: dbms
-  DB_PORT: 3306
-  DB_USER: root
-  DB_PASSWORD: rootpassword
-  DB_NAME: my_invoice_test
+    DB_HOST: dbms
+    DB_PORT: 3306
+    DB_USER: root
+    DB_PASSWORD: rootpassword
+    DB_NAME: my_invoice_test
 
   before_script:
     - cd $BACKEND_DIR
