@@ -35,7 +35,7 @@ module.exports = async () => {
     process.env.DB_PORT = dbPort.toString();
     process.env.DB_USER = 'api-test';
     process.env.DB_PASSWORD = 'testpassword';
-    process.env.DB_DATABASE = 'my_invoice_test';
+    process.env.DB_NAME = 'my_invoice_test';
     process.env.NODE_ENV = 'test';
 
     const RootDataSource = new DataSource({
@@ -44,16 +44,14 @@ module.exports = async () => {
       port: dbPort,
       username: 'root',
       password: 'rootpassword',
-      database: process.env.DB_DATABASE,
+      database: process.env.DB_NAME,
       entities: AppEntities,
-      synchronize: true,
+      synchronize: false,
+      dropSchema: true,
     });
 
     const admin = await RootDataSource.initialize();
-
-    await admin.dropDatabase();
-    await admin.synchronize();
-
+    await admin.synchronize(true); 
     await admin.destroy();
   } catch (error) {
     console.error('Error in setup.ts:', error.message);
