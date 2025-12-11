@@ -54,16 +54,28 @@ integration-testing-job:
         MYSQL_ALLOW_EMPTY_PASSWORD: "false"
         MYSQL_ROOT_PASSWORD: "rootpassword"
         MYSQL_DATABASE: "my_invoice_test"
+  variables:
+  DB_HOST: dbms
+  DB_PORT: 3306
+  DB_USER: root
+  DB_PASSWORD: rootpassword
+  DB_NAME: my_invoice_test
+
+  before_script:
+    - cd $BACKEND_DIR
+    - npm ci --prefer-offline --no-audit
+
+  script:
+    - sleep 10
+    - npm install
+    - npm run test:integration:cov
+
   artifacts:
     reports:
       coverage_report:
         coverage_format: cobertura
         path: coverage/cobertura-coverage.xml
   coverage: '/Statements\s*: \d+\.\d+/'
-  script:
-    - sleep 10
-    - npm install
-    - npm run test:integration:cov
 
 
 
