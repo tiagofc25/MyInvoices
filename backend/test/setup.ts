@@ -1,36 +1,63 @@
 import { DataSource } from 'typeorm';
 import { AppEntities } from '../src/entities/index';
+import * as dns from 'dns';
 
-process.env.DB_HOST = 'dbms';
-process.env.DB_USER = 'api-test';
-process.env.DB_PASSWORD = 'testpassword';
-process.env.DB_DATABASE = 'my_invoice_test';
-process.env.NODE_ENV = 'test';
+async function getDbHost(): Promise<string> {
+  return new Promise((resolve) => {
+    dns.lookup('dbms', (err) => {
+      if (err) {
+        resolve('localhost');
+      } else {
+        resolve('dbms');
+      }
+    });
+  });
+}
 
-console.log(AppEntities);
-
-// root pour reset
-const RootDataSource = new DataSource({
-  type: 'mariadb',
-  host: process.env.DB_HOST,
-  port: 3306,
-  username: 'root',
-  password: 'rootpassword',
-  database: process.env.DB_DATABASE,
-  entities: AppEntities,
-  synchronize: true,
-});
+async function getDbPort(): Promise<number> {
+  return new Promise((resolve) => {
+    dns.lookup('dbms', (err) => {
+      if (err) {
+        resolve(3309);
+      } else {
+        resolve(3306);
+      }
+    });
+  });
+}
 
 module.exports = async () => {
   try {
+    const dbHost = await getDbHost();
+    const dbPort = await getDbPort();
+
+    process.env.DB_HOST = dbHost;
+    process.env.DB_PORT = dbPort.toString();
+    process.env.DB_USER = 'api-test';
+    process.env.DB_PASSWORD = 'testpassword';
+    process.env.DB_DATABASE = 'my_invoice_test';
+    process.env.NODE_ENV = 'test';
+
+    const RootDataSource = new DataSource({
+      type: 'mariadb',
+      host: dbHost,
+      port: dbPort,
+      username: 'root',
+      password: 'rootpassword',
+      database: process.env.DB_DATABASE,
+      entities: AppEntities,
+      synchronize: true,
+    });
+
     const admin = await RootDataSource.initialize();
 
-    // Drop + recreate tables
-    await admin.synchronize(true);
+    await admin.dropDatabase();
+    await admin.synchronize();
 
     await admin.destroy();
   } catch (error) {
-    console.error('Error in setup.ts', error);
-    process.exit(1);
+    console.error('Error in setup.ts:', error.message);
+    console.error('Stack:', error.stack);
+    throw error;
   }
 };
