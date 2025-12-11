@@ -25,9 +25,9 @@ describe('CompanyService (MariaDB Integration)', () => {
           port: Number(process.env.DB_PORT) || 3306,
           username: process.env.DB_USER || 'test_user',
           password: process.env.DB_PASSWORD || 'test_password',
-          database: process.env.DB_DATABASE || 'test_db',
+          database: process.env.DB_NAME || 'my_invoice_test',
           entities: AppEntities,
-          synchronize: true, // OK pour tests
+          synchronize: false, // OK pour tests
         }),
         TypeOrmModule.forFeature([Company]),
       ],

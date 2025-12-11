@@ -67,7 +67,6 @@ integration-testing-job:
 
   script:
     - sleep 10
-    - npm install
     - npm run test:integration:cov
 
   artifacts:
@@ -76,7 +75,8 @@ integration-testing-job:
     reports:
       coverage_report:
         coverage_format: cobertura
-        path: coverage/cobertura-coverage.xml
+        path: $BACKEND_DIR/coverage/cobertura-coverage.xml
+    paths: $BACKEND_DIR/coverage/
   coverage: '/Statements\s*: \d+\.\d+/'
 
 
