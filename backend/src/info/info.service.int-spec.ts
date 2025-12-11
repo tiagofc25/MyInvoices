@@ -18,6 +18,6 @@ describe('InfoService (integration)', () => {
 
   it('getInfo should return correct string', () => {
     const result = infoService.getInfo();
-    expect(result).toBe('Hello from NestJS double binkls!');
+    expect(result).toBe('CI/CD is working!');
   });
 });
