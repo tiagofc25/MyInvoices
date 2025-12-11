@@ -9,7 +9,7 @@
   "moduleNameMapper": {
     "^src/(.*)$": "<rootDir>/src/$1"
   },
-  "setupFilesAfterEnv": ["<rootDir>/test/setup.ts"],
+  "globalSetup": "<rootDir>/test/setup.ts",
   "collectCoverageFrom": ["**/*.(t|j)s"],
   "coverageDirectory": "<rootDir>/coverage",
   "coverageReporters": ["text", "lcov", "cobertura"]
