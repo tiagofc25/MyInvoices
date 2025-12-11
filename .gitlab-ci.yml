@@ -69,16 +69,16 @@ integration-testing-job:
     - sleep 10
     - npm run test:integration:cov
 
-  artifacts:
-    when: always
-    expire_in: 1 week
+  artifacts:         
     reports:
       coverage_report:
         coverage_format: cobertura
         path: $BACKEND_DIR/coverage/cobertura-coverage.xml
-    paths: $BACKEND_DIR/coverage/
-  coverage: '/Statements\s*: \d+\.\d+/'
-
+    paths:
+      - $BACKEND_DIR/coverage/
+    expire_in: 1 week
+    when: always
+  coverage: '/Statements\s*:\s*(\d+\.\d+)%/'
 
 
 build-backend:
