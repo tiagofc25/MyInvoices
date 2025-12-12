@@ -4,17 +4,17 @@ variables:
   VPS_IP: 51.15.249.174
   FRONTEND_DIR: frontend
 
-stages:  
+stages:
   - test
   - build
   - deploy
 
-unit-testing-job:      
-  stage: test        
-  image: node:24     
-  tags:              
+unit-testing-job:
+  stage: test
+  image: node:24
+  tags:
     - general
-  only:              
+  only:
     - main
     - merge_requests
   before_script:
@@ -24,7 +24,7 @@ unit-testing-job:
     - npm run test:cov
   after_script:
     - cd $BACKEND_DIR
-  artifacts:         
+  artifacts:
     reports:
       coverage_report:
         coverage_format: cobertura
@@ -35,8 +35,8 @@ unit-testing-job:
     when: always
   coverage: '/Statements\s*:\s*(\d+\.\d+)%/'
 
-integration-testing-job:      
-  stage: test    
+integration-testing-job:
+  stage: test
   image: node:24
   tags:
     - general
@@ -45,31 +45,34 @@ integration-testing-job:
     - merge_requests
   services:
     - name: mariadb:10
-      alias: dbms      
-      command: [
-        "--character-set-server=utf8mb4",
-        "--collation-server=utf8mb4_unicode_ci"
-      ]
+      alias: dbms
+      command:
+        [
+          "--character-set-server=utf8mb4",
+          "--collation-server=utf8mb4_unicode_ci",
+        ]
       variables:
         MYSQL_ALLOW_EMPTY_PASSWORD: "false"
         MYSQL_ROOT_PASSWORD: "rootpassword"
         MYSQL_DATABASE: "my_invoice_test"
+        MYSQL_USER: "api-test"
+        MYSQL_PASSWORD: "testpassword"
   variables:
     DB_HOST: dbms
     DB_PORT: 3306
-    DB_USER: root
+    DB_USERNAME: api-test
     DB_PASSWORD: rootpassword
-    DB_NAME: my_invoice_test
+    DB_DATABASE: my_invoice_test
 
   before_script:
     - cd $BACKEND_DIR
     - npm ci --prefer-offline --no-audit
 
   script:
-    - sleep 10
+    - sleep 15
     - npm run test:integration:cov
 
-  artifacts:         
+  artifacts:
     reports:
       coverage_report:
         coverage_format: cobertura
@@ -79,7 +82,6 @@ integration-testing-job:
     expire_in: 1 week
     when: always
   coverage: '/Statements\s*:\s*(\d+\.\d+)%/'
-
 
 build-backend:
   stage: build
@@ -99,12 +101,11 @@ build-backend:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
     - docker build --pull -t $IMAGE_TAG -f $BACKEND_DIR/config/docker/Dockerfile.prod .
     - echo "Push image with versioned tag"
-    - docker tag $IMAGE_TAG $VERSIONED_TAG     
-    - docker push $VERSIONED_TAG              
-    - docker tag $IMAGE_TAG $LATEST_TAG     
-    - docker push $LATEST_TAG              
+    - docker tag $IMAGE_TAG $VERSIONED_TAG
+    - docker push $VERSIONED_TAG
+    - docker tag $IMAGE_TAG $LATEST_TAG
+    - docker push $LATEST_TAG
     - echo "Done."
-
 
 build-frontend:
   stage: build
@@ -123,26 +124,26 @@ build-frontend:
   script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
     - docker build --pull -t $IMAGE_TAG -f $FRONTEND_DIR/config/docker/Dockerfile.prod ./$FRONTEND_DIR
-    - docker tag $IMAGE_TAG $VERSIONED_TAG     
-    - docker push $VERSIONED_TAG              
-    - docker tag $IMAGE_TAG $LATEST_TAG     
-    - docker push $LATEST_TAG  
+    - docker tag $IMAGE_TAG $VERSIONED_TAG
+    - docker push $VERSIONED_TAG
+    - docker tag $IMAGE_TAG $LATEST_TAG
+    - docker push $LATEST_TAG
 
 migrate-job:
   stage: deploy
   tags:
     - general
   rules:
-    - if: $CI_COMMIT_TAG 
+    - if: $CI_COMMIT_TAG
       when: manual
   image: alpine:latest
   variables:
     VPS_USER: myinvoice
-    VPS_IP: prof.glassworks-playground.fr    
+    VPS_IP: prof.glassworks-playground.fr
     DB_HOST: dbms
     DB_NETWORK: api-network
     LATEST_TAG: $CI_REGISTRY_IMAGE/api-prod:latest
-  script:    
+  script:
     - chmod og= $SSH_PRIVATE_KEY
     - apk update && apk add openssh-client
     - ssh -i $SSH_PRIVATE_KEY -o StrictHostKeyChecking=no $VPS_USER@$VPS_IP "docker run --rm --pull=always --network $DB_NETWORK -e DB_HOST=$DB_HOST -e DB_ADMIN_USER=$DB_ADMIN_USER -e DB_ADMIN_PASSWORD=$DB_ADMIN_PASSWORD $LATEST_TAG npm run migrate:prod"
@@ -152,10 +153,10 @@ deploy-job:
   tags:
     - general
   rules:
-    - if: $CI_COMMIT_TAG 
+    - if: $CI_COMMIT_TAG
       when: manual
   image: alpine:latest
-  script:    
+  script:
     - chmod 600 $SSH_PRIVATE_KEY
     - apk update && apk add openssh-client
     - ssh -i $SSH_PRIVATE_KEY -o StrictHostKeyChecking=no $VPS_USER@$VPS_IP "cd ~/app && docker compose pull api && docker compose up --force-recreate api -d"

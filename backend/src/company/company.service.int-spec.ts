@@ -1,7 +1,7 @@
 // test/company.service.int-spec.ts
 import { Test, TestingModule } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, DataSource } from 'typeorm';
 import { Company } from './entities/company.entity';
 import { CompanyService } from './company.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
@@ -15,6 +15,8 @@ import { AppEntities } from '../../src/entities';
 describe('CompanyService (MariaDB Integration)', () => {
   let service: CompanyService;
   let repository: Repository<Company>;
+  let dataSource: DataSource;
+  let app: TestingModule;
 
   beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -34,14 +36,25 @@ describe('CompanyService (MariaDB Integration)', () => {
       providers: [CompanyService],
     }).compile();
 
+    app = module;
     service = module.get<CompanyService>(CompanyService);
     repository = module.get<Repository<Company>>(getRepositoryToken(Company));
+    dataSource = module.get<DataSource>(DataSource);
   });
 
   beforeEach(async () => {
     await repository.query('SET FOREIGN_KEY_CHECKS=0;');
     await repository.clear();
     await repository.query('SET FOREIGN_KEY_CHECKS=1;');
+  });
+
+  afterAll(async () => {
+    if (dataSource && dataSource.isInitialized) {
+      await dataSource.destroy();
+    }
+    if (app) {
+      await app.close();
+    }
   });
 
   function createCompanyDto(

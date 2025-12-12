@@ -1,3 +1,4 @@
+require('tsconfig-paths/register');
 import { DataSource } from 'typeorm';
 import { AppEntities } from '../src/entities/index';
 import * as dns from 'dns';
@@ -51,7 +52,7 @@ module.exports = async () => {
     });
 
     const admin = await RootDataSource.initialize();
-    await admin.synchronize(true); 
+    await admin.synchronize(true);
     await admin.destroy();
   } catch (error) {
     console.error('Error in setup.ts:', error.message);

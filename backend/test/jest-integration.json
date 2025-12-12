@@ -10,7 +10,17 @@
     "^src/(.*)$": "<rootDir>/src/$1"
   },
   "globalSetup": "<rootDir>/test/setup.ts",
-  "collectCoverageFrom": ["**/*.(t|j)s"],
+  "maxWorkers": 1,
+  "testTimeout": 10000,
+  "collectCoverageFrom": [
+    "**/*.(t|j)s",
+    "!**/*.spec.ts",
+    "!**/*.int-spec.ts",
+    "!**/*.e2e-spec.ts",
+    "!**/node_modules/**",
+    "!**/dist/**",
+    "!**/coverage/**"
+  ],
   "coverageDirectory": "<rootDir>/coverage",
   "coverageReporters": ["text", "lcov", "cobertura"]
 }
