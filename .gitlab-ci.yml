@@ -148,7 +148,7 @@ migrate-job:
     - apk update && apk add openssh-client
     - ssh -i $SSH_PRIVATE_KEY -o StrictHostKeyChecking=no $VPS_USER@$VPS_IP "docker run --rm --pull=always --network $DB_NETWORK -e DB_HOST=$DB_HOST -e DB_ADMIN_USER=$DB_ADMIN_USER -e DB_ADMIN_PASSWORD=$DB_ADMIN_PASSWORD $LATEST_TAG npm run migrate:prod"
 
-deploy-job:
+deploy-job-api:
   stage: deploy
   tags:
     - general
@@ -160,3 +160,17 @@ deploy-job:
     - chmod 600 $SSH_PRIVATE_KEY
     - apk update && apk add openssh-client
     - ssh -i $SSH_PRIVATE_KEY -o StrictHostKeyChecking=no $VPS_USER@$VPS_IP "cd ~/app && docker compose pull api && docker compose up --force-recreate api -d"
+
+
+deploy-job-frontend:
+  stage: deploy
+  tags:
+    - general
+  rules:
+    - if: $CI_COMMIT_TAG 
+      when: manual
+  image: alpine:latest
+  script:    
+    - chmod 600 $SSH_PRIVATE_KEY
+    - apk update && apk add openssh-client
+    - ssh -i $SSH_PRIVATE_KEY -o StrictHostKeyChecking=no $VPS_USER@$VPS_IP "cd ~/app && docker compose pull frontend && docker compose up --force-recreate frontend -d"
