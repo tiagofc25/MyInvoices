@@ -3,7 +3,6 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ArticleController } from './article/article.controller';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
 import { config } from './config/config';
@@ -67,6 +66,7 @@ import { InfoModule } from './info/info.module';
           Client,
           Permission,
         ],
+        // synchronize: true,
         synchronize: process.env.NODE_ENV === 'development',
         autoLoadEntities: true,
       }),
@@ -87,7 +87,7 @@ import { InfoModule } from './info/info.module';
     ProfileModule,
     UserRolesModule,
   ],
-  controllers: [AppController, ArticleController],
+  controllers: [AppController],
   providers: [AppService],
 })
 export class AppModule {}
