@@ -159,7 +159,7 @@ deploy-job-api:
   script:
     - chmod 600 $SSH_PRIVATE_KEY
     - apk update && apk add openssh-client
-    - ssh -i $SSH_PRIVATE_KEY -o StrictHostKeyChecking=no $VPS_USER@$VPS_IP "cd ~/app && docker compose pull api && docker compose up --force-recreate api -d"
+    - ssh -i $SSH_PRIVATE_KEY -o StrictHostKeyChecking=no $VPS_USER@$VPS_IP "cd ~/app && docker compose pull api && docker compose down api && docker compose up api -d"
 
 
 deploy-job-frontend:
@@ -173,4 +173,4 @@ deploy-job-frontend:
   script:    
     - chmod 600 $SSH_PRIVATE_KEY
     - apk update && apk add openssh-client
-    - ssh -i $SSH_PRIVATE_KEY -o StrictHostKeyChecking=no $VPS_USER@$VPS_IP "cd ~/app && docker compose pull frontend && docker compose up --force-recreate frontend -d"
+    - ssh -i $SSH_PRIVATE_KEY -o StrictHostKeyChecking=no $VPS_USER@$VPS_IP "cd ~/app && docker compose pull frontend && docker compose down frontend && docker compose up frontend -d"
