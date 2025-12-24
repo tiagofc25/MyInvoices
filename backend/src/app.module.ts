@@ -21,6 +21,7 @@ import { PaymentMethod } from './payment-method/entities/payment-method.entity';
 import { Article } from './article/entities/article.entity';
 import { Client } from './client/entities/client.entity';
 import { Permission } from './permission/entities/permission.entity';
+import { CompanyUser } from './company-user/entities/company-user.entity';
 import { ArticleModule } from './article/article.module';
 import { CompanyModule } from './company/company.module';
 import { AttachmentModule } from './attachment/attachment.module';
@@ -35,6 +36,7 @@ import { PermissionModule } from './permission/permission.module';
 import { ProfileModule } from './profile/profile.module';
 import { UserRolesModule } from './user-roles/user-roles.module';
 import { InfoModule } from './info/info.module';
+import { OnboardingModule } from './onboarding/onboarding.module';
 
 @Module({
   imports: [
@@ -56,6 +58,7 @@ import { InfoModule } from './info/info.module';
         entities: [
           User,
           Company,
+          CompanyUser,
           UserRole,
           Profile,
           Attachment,
@@ -67,7 +70,7 @@ import { InfoModule } from './info/info.module';
           Client,
           Permission,
         ],
-        synchronize: process.env.NODE_ENV === 'development',
+        synchronize: true,
         autoLoadEntities: true,
       }),
       inject: [ConfigService],
@@ -86,6 +89,7 @@ import { InfoModule } from './info/info.module';
     PermissionModule,
     ProfileModule,
     UserRolesModule,
+    OnboardingModule,
   ],
   controllers: [AppController, ArticleController],
   providers: [AppService],
