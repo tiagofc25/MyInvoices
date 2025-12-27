@@ -15,7 +15,7 @@ export class RefreshAuthGuard implements CanActivate {
   ): boolean | Promise<boolean> | Observable<boolean> {
     const request = context.switchToHttp().getRequest();
 
-    const refreshToken = request.cookies['refresh_token'];
+    const refreshToken = request.body?.refresh_token;
 
     if (!refreshToken) {
       throw new RefreshTokenMissingException();
