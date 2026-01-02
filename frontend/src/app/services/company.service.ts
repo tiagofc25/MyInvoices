@@ -4,12 +4,14 @@ import { Observable, of, catchError, map } from 'rxjs';
 import { Company } from '../models/company.model';
 import { MockDataService } from './mock-data.services';
 import { environment } from '../config/environment.config';
+import { AuthService } from './auth.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class CompanyService {
   private http = inject(HttpClient);
+  private authService = inject(AuthService);
   private readonly API_URL = `${environment.apiUrl}/company`;
   private readonly COMPANY_USER_URL = `${environment.apiUrl}/company-user`;
 
@@ -137,5 +139,43 @@ export class CompanyService {
         throw error;
       })
     );
+  }
+
+  /**
+   * Récupère toutes les companies où l'utilisateur connecté est associé (admin ou membre)
+   * avec le rôle de l'utilisateur intégré dans chaque company
+   * @returns Observable<Company[]> - Liste des companies avec le rôle intégré
+   */
+  getMyCompanies(): Observable<Company[]> {
+    const currentUser = this.authService.getCurrentUser();
+    console.log('CurrentUser in getMyCompanies:', currentUser);
+    
+    if (!currentUser) {
+      console.error('Aucun utilisateur connecté');
+      return of([]);
+    }
+
+    if (!currentUser.id) {
+      console.error('L\'utilisateur n\'a pas d\'ID');
+      return of([]);
+    }
+
+    const url = `${this.COMPANY_USER_URL}/${currentUser.id}/companies`;
+    console.log('Calling API:', url);
+
+    return this.http.get<Company[]>(url).pipe(
+      catchError((error) => {
+        console.error('Erreur lors de la récupération des companies:', error);
+        return of([]);
+      })
+    );
+  }
+
+  /**
+   * Sélectionne une entreprise comme entreprise courante
+   * @param company - L'entreprise à sélectionner
+   */
+  setCurrentCompany(company: Company): void {
+    localStorage.setItem('currentCompany', JSON.stringify(company));
   }
 }

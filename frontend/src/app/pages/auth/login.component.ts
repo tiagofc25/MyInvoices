@@ -525,63 +525,16 @@ export class LoginComponent {
         next: (response) => {
           console.log('Connexion réussie:', response);
           
-          // Récupérer les companies où l'utilisateur est admin
-          this.companyService.getCurrentCompany().subscribe({
-            next: (company) => {
-              if (company) {
-                // Company trouvée, vérifier son statut
-                localStorage.setItem('currentCompany', JSON.stringify(company));
-                
-                // Si le statut est onboarding_pending, rediriger vers l'onboarding
-                if (company.status === 'onboarding_pending') {
-                  this.messageService.add({
-                    severity: 'info',
-                    summary: 'Onboarding requis',
-                    detail: 'Veuillez compléter les informations de votre entreprise',
-                    life: 3000
-                  });
-                  this.router.navigate(['/onboarding']);
-                } else {
-                  // Entreprise active, rediriger vers le dashboard ou l'URL de retour
-                  this.messageService.add({
-                    severity: 'success',
-                    summary: 'Connexion réussie',
-                    detail: `Bienvenue ${company.name}`,
-                    life: 3000
-                  });
-                  
-                  if (this.returnUrl && this.returnUrl !== '/dashboard') {
-                    this.router.navigateByUrl(this.returnUrl);
-                  } else {
-                    this.router.navigate(['/dashboard']);
-                  }
-                }
-              } else {
-                // Aucune company trouvée, l'utilisateur n'est pas admin d'une company
-                // Rediriger vers l'onboarding pour créer une entreprise
-                this.messageService.add({
-                  severity: 'info',
-                  summary: 'Aucune entreprise',
-                  detail: 'Veuillez créer votre entreprise',
-                  life: 3000
-                });
-                this.router.navigate(['/onboarding']);
-              }
-              this.isLoading = false;
-            },
-            error: (error) => {
-              console.error('Erreur lors de la récupération de l\'entreprise:', error);
-              this.messageService.add({
-                severity: 'warn',
-                summary: 'Attention',
-                detail: 'Impossible de récupérer les informations de l\'entreprise',
-                life: 3000
-              });
-              // En cas d'erreur, rediriger vers le dashboard par défaut
-              this.router.navigateByUrl(this.returnUrl);
-              this.isLoading = false;
-            }
+          // Rediriger vers le workspace selector
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Connexion réussie',
+            detail: 'Sélectionnez votre espace de travail',
+            life: 3000
           });
+          
+          this.router.navigate(['/workspace']);
+          this.isLoading = false;
         },
         error: (error) => {
           console.error('Erreur lors de la connexion:', error);

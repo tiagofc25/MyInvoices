@@ -12,12 +12,20 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/auth/forgot-password.component').then(m => m.ForgotPasswordComponent)
   },
   {
+    path: 'workspace',
+    loadComponent: () => import('./pages/workspace/workspace-selector.component').then(m => m.WorkspaceSelectorComponent)
+  },
+  {
+    path: 'onboarding/blocked',
+    loadComponent: () => import('./pages/workspace/onboarding-blocked.component').then(m => m.OnboardingBlockedComponent)
+  },
+  {
     path: 'onboarding',
     loadComponent: () => import('./pages/auth/onboarding.component').then(m => m.OnboardingComponent),
     canActivate: [OnboardingGuard]
   },
   {
-    path: 'onboarding-success',
+    path: 'onboarding/success',
     loadComponent: () => import('./pages/auth/onboarding-success.component').then(m => m.OnboardingSuccessComponent)
   },
 
