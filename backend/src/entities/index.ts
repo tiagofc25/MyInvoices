@@ -13,9 +13,11 @@ import { Permission } from 'src/permission/entities/permission.entity';
 import { Profile } from 'src/profile/entities/profile.entity';
 import { UserRole } from 'src/user-roles/entities/user-role.entity';
 import { User } from 'src/users/users.entity';
+import { CompanyUser } from 'src/company-user/entities/company-user.entity';
 
 export const AppEntities = [
   Company,
+  CompanyUser,
   Article,
   Attachment,
   Client,
