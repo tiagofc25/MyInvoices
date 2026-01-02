@@ -37,6 +37,7 @@ import { ProfileModule } from './profile/profile.module';
 import { UserRolesModule } from './user-roles/user-roles.module';
 import { InfoModule } from './info/info.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
+import { CompanyUserModule } from './company-user/company-user.module';
 
 @Module({
   imports: [
@@ -90,6 +91,7 @@ import { OnboardingModule } from './onboarding/onboarding.module';
     ProfileModule,
     UserRolesModule,
     OnboardingModule,
+    CompanyUserModule,
   ],
   controllers: [AppController, ArticleController],
   providers: [AppService],

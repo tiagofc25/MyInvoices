@@ -1,3 +1,4 @@
+export * from './auth.model';
 export * from './client.model';
 export * from './product.model';
 export * from './invoice.model';
