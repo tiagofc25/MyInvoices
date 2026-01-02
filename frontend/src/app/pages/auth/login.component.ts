@@ -137,16 +137,6 @@ import { RippleModule } from 'primeng/ripple';
               </button>
             </form>
 
-            <!-- Divider -->
-            <div class="divider">
-              <span>ou</span>
-            </div>
-
-            <!-- Register Link -->
-            <div class="register-link">
-              <p>Pas encore de compte ?</p>
-              <a routerLink="/register">Créer un compte</a>
-            </div>
           </div>
         </div>
       </div>
@@ -452,28 +442,6 @@ import { RippleModule } from 'primeng/ripple';
       color: var(--gray-400);
       text-transform: uppercase;
       letter-spacing: 0.5px;
-    }
-
-    .register-link {
-      text-align: center;
-    }
-
-    .register-link p {
-      color: var(--gray-600);
-      margin: 0 0 4px 0;
-      font-size: 0.9375rem;
-    }
-
-    .register-link a {
-      color: var(--primary-600);
-      font-weight: 600;
-      text-decoration: none;
-      transition: color 0.2s ease;
-    }
-
-    .register-link a:hover {
-      color: var(--primary-700);
-      text-decoration: underline;
     }
 
     /* Responsive */
