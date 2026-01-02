@@ -9,19 +9,16 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { Company } from 'src/company/entities/company.entity';
 import { UserRole } from 'src/user-roles/entities/user-role.entity';
 import { Profile } from 'src/profile/entities/profile.entity';
 import { Attachment } from 'src/attachment/entities/attachment.entity';
+import { CompanyUser } from 'src/company-user/entities/company-user.entity';
 import { Exclude } from 'class-transformer';
 
 @Entity('users')
 export class User {
   @PrimaryGeneratedColumn()
   id: number;
-
-  @Column({ type: 'int' })
-  company_id: number;
 
   @Column({ type: 'varchar', length: 255, unique: true })
   email: string;
@@ -43,9 +40,8 @@ export class User {
   updated_at: Date;
 
   // Relations
-  @ManyToOne(() => Company, (company) => company.users)
-  @JoinColumn({ name: 'company_id' })
-  company: Company;
+  @OneToMany(() => CompanyUser, (companyUser) => companyUser.user)
+  company_users: CompanyUser[];
 
   @ManyToOne(() => UserRole, (userRole) => userRole.users)
   @JoinColumn({ name: 'userrole_id' })

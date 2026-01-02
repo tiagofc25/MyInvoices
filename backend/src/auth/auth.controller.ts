@@ -31,9 +31,9 @@ export class AuthController {
 
   @UseGuards(RefreshAuthGuard)
   @Post('refresh')
-  async refreshToken(@Body() refreshTokenDto: RefreshTokenDto, @CurrentUser() user: { sub: number }) {
+  async refreshToken(@CurrentUser() user: { sub: number }) {
     const tokens = await this.authService.refreshAccessToken({sub: user.sub});
-    return { 
+        return { 
       access_token: tokens.access_token,
       refresh_token: tokens.refresh_token
     };

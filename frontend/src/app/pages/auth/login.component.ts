@@ -1,12 +1,16 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { RippleModule } from 'primeng/ripple';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
+import { AuthService } from '../../services/auth.service';
+import { CompanyService } from '../../services/company.service';
 
 @Component({
   selector: 'app-login',
@@ -19,9 +23,13 @@ import { RippleModule } from 'primeng/ripple';
     PasswordModule,
     ButtonModule,
     CheckboxModule,
-    RippleModule
+    RippleModule,
+    ToastModule
   ],
+  providers: [MessageService],
   template: `
+    <p-toast position="top-right" [life]="4000"></p-toast>
+    
     <div class="auth-page">
       <div class="auth-container">
         <!-- Left Panel - Branding -->
@@ -137,16 +145,6 @@ import { RippleModule } from 'primeng/ripple';
               </button>
             </form>
 
-            <!-- Divider -->
-            <div class="divider">
-              <span>ou</span>
-            </div>
-
-            <!-- Register Link -->
-            <div class="register-link">
-              <p>Pas encore de compte ?</p>
-              <a routerLink="/register">Créer un compte</a>
-            </div>
           </div>
         </div>
       </div>
@@ -454,28 +452,6 @@ import { RippleModule } from 'primeng/ripple';
       letter-spacing: 0.5px;
     }
 
-    .register-link {
-      text-align: center;
-    }
-
-    .register-link p {
-      color: var(--gray-600);
-      margin: 0 0 4px 0;
-      font-size: 0.9375rem;
-    }
-
-    .register-link a {
-      color: var(--primary-600);
-      font-weight: 600;
-      text-decoration: none;
-      transition: color 0.2s ease;
-    }
-
-    .register-link a:hover {
-      color: var(--primary-700);
-      text-decoration: underline;
-    }
-
     /* Responsive */
     @media (max-width: 768px) {
       .auth-container {
@@ -506,6 +482,12 @@ export class LoginComponent {
   loginForm: FormGroup;
   isLoading = false;
   showPassword = false;
+  private returnUrl: string = '/dashboard';
+
+  private authService = inject(AuthService);
+  private companyService = inject(CompanyService);
+  private messageService = inject(MessageService);
+  private route = inject(ActivatedRoute);
 
   constructor(
     private fb: FormBuilder,
@@ -516,6 +498,9 @@ export class LoginComponent {
       password: ['', [Validators.required, Validators.minLength(6)]],
       rememberMe: [false]
     });
+
+    // Récupérer l'URL de retour depuis les query params
+    this.returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/dashboard';
   }
 
   isFieldInvalid(fieldName: string): boolean {
@@ -530,12 +515,99 @@ export class LoginComponent {
   onSubmit(): void {
     if (this.loginForm.valid) {
       this.isLoading = true;
-      console.log('Payload:', this.loginForm.value);
 
-      setTimeout(() => {
-        this.isLoading = false;
-        this.router.navigate(['/dashboard']);
-      }, 1500);
+      const credentials = {
+        email: this.loginForm.value.email,
+        password: this.loginForm.value.password
+      };
+
+      this.authService.signIn(credentials).subscribe({
+        next: (response) => {
+          console.log('Connexion réussie:', response);
+          
+          // Récupérer les companies où l'utilisateur est admin
+          this.companyService.getCurrentCompany().subscribe({
+            next: (company) => {
+              if (company) {
+                // Company trouvée, vérifier son statut
+                localStorage.setItem('currentCompany', JSON.stringify(company));
+                
+                // Si le statut est onboarding_pending, rediriger vers l'onboarding
+                if (company.status === 'onboarding_pending') {
+                  this.messageService.add({
+                    severity: 'info',
+                    summary: 'Onboarding requis',
+                    detail: 'Veuillez compléter les informations de votre entreprise',
+                    life: 3000
+                  });
+                  this.router.navigate(['/onboarding']);
+                } else {
+                  // Entreprise active, rediriger vers le dashboard ou l'URL de retour
+                  this.messageService.add({
+                    severity: 'success',
+                    summary: 'Connexion réussie',
+                    detail: `Bienvenue ${company.name}`,
+                    life: 3000
+                  });
+                  
+                  if (this.returnUrl && this.returnUrl !== '/dashboard') {
+                    this.router.navigateByUrl(this.returnUrl);
+                  } else {
+                    this.router.navigate(['/dashboard']);
+                  }
+                }
+              } else {
+                // Aucune company trouvée, l'utilisateur n'est pas admin d'une company
+                // Rediriger vers l'onboarding pour créer une entreprise
+                this.messageService.add({
+                  severity: 'info',
+                  summary: 'Aucune entreprise',
+                  detail: 'Veuillez créer votre entreprise',
+                  life: 3000
+                });
+                this.router.navigate(['/onboarding']);
+              }
+              this.isLoading = false;
+            },
+            error: (error) => {
+              console.error('Erreur lors de la récupération de l\'entreprise:', error);
+              this.messageService.add({
+                severity: 'warn',
+                summary: 'Attention',
+                detail: 'Impossible de récupérer les informations de l\'entreprise',
+                life: 3000
+              });
+              // En cas d'erreur, rediriger vers le dashboard par défaut
+              this.router.navigateByUrl(this.returnUrl);
+              this.isLoading = false;
+            }
+          });
+        },
+        error: (error) => {
+          console.error('Erreur lors de la connexion:', error);
+          this.isLoading = false;
+          
+          // Extraire le message d'erreur de l'API ou utiliser un message par défaut
+          let errorMessage = 'Une erreur est survenue lors de la connexion';
+          
+          if (error.status === 401) {
+            // Utiliser le message de l'API si disponible, sinon message par défaut
+            errorMessage = error.error?.message || 'Email ou mot de passe incorrect';
+          } else if (error.status === 0) {
+            errorMessage = 'Impossible de se connecter au serveur';
+          } else if (error.error?.message) {
+            errorMessage = error.error.message;
+          }
+          
+          // Afficher le toaster avec l'erreur
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Erreur de connexion',
+            detail: errorMessage,
+            life: 4000
+          });
+        }
+      });
     } else {
       this.loginForm.markAllAsTouched();
     }

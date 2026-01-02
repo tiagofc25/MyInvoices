@@ -6,12 +6,13 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { User } from 'src/users/users.entity';
+import { CompanyUser } from 'src/company-user/entities/company-user.entity';
 import { Client } from 'src/client/entities/client.entity';
 import { PaymentMethod } from 'src/payment-method/entities/payment-method.entity';
 import { Invoice } from 'src/invoice/entities/invoice.entity';
 import { Article } from 'src/article/entities/article.entity';
 import { InvoiceSequence } from 'src/invoice-sequence/entities/invoice-sequence.entity';
+import { CompanyStatus } from '../enums/company-status.enum';
 
 @Entity('company')
 export class Company {
@@ -69,6 +70,13 @@ export class Company {
   @Column({ type: 'varchar', length: 255, nullable: true })
   activity_category: string;
 
+  @Column({
+    type: 'enum',
+    enum: CompanyStatus,
+    default: CompanyStatus.ONBOARDING_PENDING,
+  })
+  status: CompanyStatus;
+
   @CreateDateColumn()
   created_at: Date;
 
@@ -76,8 +84,8 @@ export class Company {
   updated_at: Date;
 
   // Relations
-  @OneToMany(() => User, (user) => user.company)
-  users: User[];
+  @OneToMany(() => CompanyUser, (companyUser) => companyUser.company)
+  company_users: CompanyUser[];
 
   @OneToMany(() => Client, (client) => client.company)
   clients: Client[];
