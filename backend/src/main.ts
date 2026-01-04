@@ -4,13 +4,24 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ConsoleLogger, ValidationPipe } from '@nestjs/common';
 import { requestLogMiddleware } from './utils/requestLog.middleware';
 import cookieParser from 'cookie-parser';
+import { ConfigService } from '@nestjs/config';
 
 async function bootstrap() {
  const app = await NestFactory.create(AppModule, {
     logger: new ConsoleLogger({
       prefix: 'MyInvoice-backend',
-      json: (process.env.NODE_ENV === 'production'),//juste poru dire que si on est en prod ça met en json sinon ça l'affiche en text brut si dev
+      json: (process.env.NODE_ENV === 'production'),
     }),
+  });
+
+  const configService = app.get(ConfigService);
+  const clientUrl = configService.get<string>('client_url');
+
+   app.enableCors({
+    origin: clientUrl || false,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
   app.use(cookieParser());

@@ -1,12 +1,18 @@
-import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, of, catchError, map } from 'rxjs';
 import { Company } from '../models/company.model';
 import { MockDataService } from './mock-data.services';
+import { environment } from '../config/environment.config';
 
 @Injectable({
   providedIn: 'root'
 })
 export class CompanyService {
+  private http = inject(HttpClient);
+  private readonly API_URL = `${environment.apiUrl}/company`;
+  private readonly COMPANY_USER_URL = `${environment.apiUrl}/company-user`;
+
   constructor(private mockData: MockDataService) {}
 
   getCompany(): Observable<Company> {
@@ -15,5 +21,121 @@ export class CompanyService {
 
   updateCompany(company: Company): void {
     this.mockData.updateCompany(company);
+  }
+
+  completeOnboarding(companyData: Partial<Company>): Observable<Company> {
+    // TODO: Implémenter l'appel API réel
+    // const url = `${environment.apiUrl}/companies/${companyData.id}`;
+    // return this.http.put<Company>(url, { ...companyData, status: 'active' });
+    
+    // Pour l'instant, on simule avec un Observable
+    const updatedCompany: Company = {
+      id: 1,
+      name: 'Ma Société',
+      siret: companyData.siret || '',
+      ...companyData,
+      status: 'active'
+    };
+    
+    // Sauvegarder dans localStorage pour la simulation
+    localStorage.setItem('currentCompany', JSON.stringify(updatedCompany));
+    
+    return of(updatedCompany);
+  }
+
+  getCurrentCompanyStatus(): 'onboarding_pending' | 'active' | 'suspended' | 'inactive' | null {
+    // TODO: Remplacer par un vrai appel API
+    const companyJson = localStorage.getItem('currentCompany');
+    if (companyJson) {
+      const company = JSON.parse(companyJson);
+      return company.status;
+    }
+    return null;
+  }
+
+  /**
+   * Récupère l'entreprise actuelle depuis le localStorage
+   * Utilisé pour éviter des appels API inutiles quand les données sont déjà disponibles
+   * @returns Company | null - L'entreprise stockée en localStorage ou null
+   */
+  getCurrentCompanyFromStorage(): Company | null {
+    const companyJson = localStorage.getItem('currentCompany');
+    if (companyJson) {
+      try {
+        return JSON.parse(companyJson);
+      } catch (error) {
+        console.error('Erreur lors du parsing du localStorage:', error);
+        return null;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Récupère toutes les companies où l'utilisateur connecté est admin
+   * @returns Observable<Company[]> - Liste des companies où l'utilisateur est admin
+   */
+  getAdminCompanies(): Observable<Company[]> {
+    return this.http.get<Company[]>(`${this.COMPANY_USER_URL}/admin-companies`).pipe(
+      catchError((error) => {
+        console.error('Erreur lors de la récupération des companies admin:', error);
+        return of([]);
+      })
+    );
+  }
+
+  /**
+   * Récupère l'entreprise actuelle de l'utilisateur connecté
+   * Utilise l'API pour récupérer les companies où l'utilisateur est admin
+   * et retourne la première company trouvée (ou celle stockée en localStorage)
+   * @returns Observable<Company | null>
+   */
+  getCurrentCompany(): Observable<Company | null> {
+    return this.getAdminCompanies().pipe(
+      map((companies) => {
+        if (companies && companies.length > 0) {
+          // Prendre la première company où l'utilisateur est admin
+          const currentCompany = companies[0];
+          
+          // Sauvegarder dans localStorage pour la persistance
+          localStorage.setItem('currentCompany', JSON.stringify(currentCompany));
+          
+          return currentCompany;
+        }
+        return null;
+      }),
+      catchError((error) => {
+        console.error('Erreur lors de la récupération de l\'entreprise courante:', error);
+        
+        // Fallback sur localStorage en cas d'erreur
+        const companyJson = localStorage.getItem('currentCompany');
+        if (companyJson) {
+          try {
+            const company = JSON.parse(companyJson);
+            return of(company);
+          } catch (parseError) {
+            console.error('Erreur lors du parsing du localStorage:', parseError);
+            return of(null);
+          }
+        }
+        
+        return of(null);
+      })
+    );
+  }
+
+  /**
+   * Met à jour une entreprise existante
+   * @param id - L'ID de l'entreprise à mettre à jour
+   * @param companyData - Les données de l'entreprise à mettre à jour
+   * @returns Observable<Company> - L'entreprise mise à jour
+   */
+  updateCompanyById(id: number, companyData: Partial<Company>): Observable<Company> {
+    return this.http.patch<Company>(`${this.API_URL}/${id}`, companyData).pipe(
+      catchError((error) => {
+        console.error('Erreur lors de la mise à jour de l\'entreprise:', error);
+        throw error;
+      })
+    );
   }
 }

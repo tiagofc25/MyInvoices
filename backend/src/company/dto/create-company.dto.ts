@@ -9,6 +9,7 @@ import {
   Matches,
   Length,
   IsOptional,
+  ValidateIf,
 } from 'class-validator';
 
 export enum LegalForm {
@@ -19,6 +20,13 @@ export enum LegalForm {
   EURL = 'EURL',
   EI = 'EI',
   MICRO = 'MICRO',
+  AUTO_ENTREPRENEUR = 'auto-entrepreneur',
+  SASU_LOWER = 'sasu',
+  SAS_LOWER = 'sas',
+  SARL_LOWER = 'sarl',
+  SA_LOWER = 'sa',
+  EURL_LOWER = 'eurl',
+  AUTRE = 'autre',
 }
 
 export class CreateCompanyDto {
@@ -97,6 +105,7 @@ export class CreateCompanyDto {
 
   @IsOptional()
   @IsString()
+  @ValidateIf((o) => o.logo_url !== '' && o.logo_url !== null && o.logo_url !== undefined)
   @IsUrl({}, { message: 'URL du logo invalide' })
   logo_url?: string;
 

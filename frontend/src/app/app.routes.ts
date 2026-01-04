@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { LayoutComponent } from './layout/layout.component';
+import { OnboardingGuard } from './guards/onboarding.guard';
 
 export const routes: Routes = [
   {
@@ -7,17 +8,23 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/auth/login.component').then(m => m.LoginComponent)
   },
   {
-    path: 'register',
-    loadComponent: () => import('./pages/auth/register.component').then(m => m.RegisterComponent)
-  },
-  {
     path: 'forgot-password',
     loadComponent: () => import('./pages/auth/forgot-password.component').then(m => m.ForgotPasswordComponent)
+  },
+  {
+    path: 'onboarding',
+    loadComponent: () => import('./pages/auth/onboarding.component').then(m => m.OnboardingComponent),
+    canActivate: [OnboardingGuard]
+  },
+  {
+    path: 'onboarding-success',
+    loadComponent: () => import('./pages/auth/onboarding-success.component').then(m => m.OnboardingSuccessComponent)
   },
 
   {
     path: '',
     component: LayoutComponent,
+    canActivate: [OnboardingGuard],
     children: [
       {
         path: '',
