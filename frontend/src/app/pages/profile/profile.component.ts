@@ -1,11 +1,16 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
+import { ChangePasswordDialogComponent } from './change-password-dialog/change-password-dialog.component';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, ButtonModule],
+  imports: [
+    CommonModule,
+    ButtonModule,
+    ChangePasswordDialogComponent
+  ],
   template: `
     <div class="profile-page">
       <div class="page-header">
@@ -43,10 +48,16 @@ import { ButtonModule } from 'primeng/button';
 
         <div class="info-section">
           <h3 class="section-title">Sécurité</h3>
-          <button pButton label="Changer le mot de passe" icon="pi pi-lock" class="p-button-text"></button>
+          <button pButton label="Changer le mot de passe" icon="pi pi-lock" class="p-button-text" (click)="showPasswordDialog = true"></button>
         </div>
       </div>
     </div>
+
+    <!-- Dialog de changement de mot de passe -->
+    <app-change-password-dialog
+      [(visible)]="showPasswordDialog"
+      (passwordChanged)="onPasswordChanged()">
+    </app-change-password-dialog>
   `,
   styles: [`
     .profile-page {
@@ -164,5 +175,12 @@ import { ButtonModule } from 'primeng/button';
     }
   `]
 })
-export class ProfileComponent {}
+export class ProfileComponent {
+  showPasswordDialog = false;
+
+  onPasswordChanged(): void {
+    // Vous pouvez ajouter ici une logique supplémentaire après le changement de mot de passe
+    console.log('Mot de passe modifié avec succès');
+  }
+}
 
