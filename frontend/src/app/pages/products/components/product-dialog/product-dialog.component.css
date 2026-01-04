@@ -1,0 +1,201 @@
+.product-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 8px;
+}
+
+.form-row {
+  display: flex;
+  gap: 16px;
+}
+
+.form-row.two-cols .form-field {
+  flex: 1;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-field.flex-1 {
+  flex: 1;
+}
+
+.form-field label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--gray-700);
+}
+
+.form-field label .required {
+  color: #ef4444;
+}
+
+.input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--gray-400);
+  font-size: 1rem;
+  z-index: 1;
+}
+
+.input-wrapper input {
+  width: 100%;
+  padding: 12px 14px 12px 44px;
+  border: 1px solid var(--gray-300);
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  background-color: var(--gray-50);
+  transition: all 0.2s ease;
+  color: var(--gray-800);
+}
+
+.input-wrapper input:focus {
+  outline: none;
+  border-color: var(--primary-500);
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px var(--primary-100);
+}
+
+.input-wrapper input::placeholder {
+  color: var(--gray-400);
+}
+
+.input-wrapper input.input-error {
+  border-color: #ef4444;
+}
+
+.input-wrapper input.input-error:focus {
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+:host ::ng-deep .price-input {
+  width: 100%;
+}
+
+:host ::ng-deep .price-input .p-inputnumber {
+  width: 100%;
+}
+
+:host ::ng-deep .price-input input.p-inputnumber-input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--gray-300);
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  background-color: var(--gray-50);
+  transition: all 0.2s ease;
+  color: var(--gray-800);
+}
+
+:host ::ng-deep .price-input input.p-inputnumber-input:focus {
+  outline: none;
+  border-color: var(--primary-500);
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px var(--primary-100);
+}
+
+:host ::ng-deep textarea.p-textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--gray-300);
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  background-color: var(--gray-50);
+  transition: all 0.2s ease;
+  color: var(--gray-800);
+  resize: none;
+}
+
+:host ::ng-deep textarea.p-textarea:focus {
+  outline: none;
+  border-color: var(--primary-500);
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px var(--primary-100);
+}
+
+:host ::ng-deep .unit-dropdown,
+:host ::ng-deep .tax-dropdown {
+  width: 100%;
+}
+
+:host ::ng-deep .unit-dropdown .p-select,
+:host ::ng-deep .tax-dropdown .p-select {
+  width: 100%;
+  border: 1px solid var(--gray-300);
+  border-radius: 10px;
+  background-color: var(--gray-50);
+  transition: all 0.2s ease;
+}
+
+:host ::ng-deep .unit-dropdown .p-select:not(.p-disabled):hover,
+:host ::ng-deep .tax-dropdown .p-select:not(.p-disabled):hover {
+  border-color: var(--gray-400);
+}
+
+:host ::ng-deep .unit-dropdown .p-select:not(.p-disabled).p-focus,
+:host ::ng-deep .tax-dropdown .p-select:not(.p-disabled).p-focus {
+  border-color: var(--primary-500);
+  box-shadow: 0 0 0 3px var(--primary-100);
+}
+
+:host ::ng-deep .unit-dropdown .p-select-label,
+:host ::ng-deep .tax-dropdown .p-select-label {
+  padding: 12px 14px;
+  font-size: 0.9375rem;
+  color: var(--gray-800);
+}
+
+:host ::ng-deep .unit-dropdown .p-select-label.p-placeholder,
+:host ::ng-deep .tax-dropdown .p-select-label.p-placeholder {
+  color: var(--gray-400);
+}
+
+.error-message {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ef4444;
+  font-size: 0.8125rem;
+}
+
+.error-message i {
+  font-size: 0.75rem;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--gray-100);
+  margin-top: 8px;
+}
+
+:host ::ng-deep .product-dialog .p-dialog-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--gray-100);
+}
+
+:host ::ng-deep .product-dialog .p-dialog-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--gray-800);
+}
+
+:host ::ng-deep .product-dialog .p-dialog-content {
+  padding: 24px;
+}
+
+:host ::ng-deep .product-dialog .p-dialog-footer {
+  padding: 0 24px 20px;
+}
