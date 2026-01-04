@@ -10,7 +10,6 @@ import { Company } from '../models/company.model';
 })
 export class MockDataService {
   
-  // Initial mock data
   private mockClients: Client[] = [
     {
       id: '1',
@@ -113,11 +112,25 @@ export class MockDataService {
 
   private mockCompany: Company = {
     name: 'Ma Société SARL',
-    siren: '123456789',
-    vatNumber: 'FR12123456789',
-    address: '10 Rue de la Paix, 75001 Paris',
-    iban: 'FR76 1234 5678 9012 3456 7890 123',
-    bic: 'BNPAFRPPXXX'
+    siret: '123456789',
+    legal_form: 'SAS',
+    capital: 100000,
+    rcs_city: 'Paris',
+    rcs: '123456789',
+    tva_intracom: 'FR12123456789',
+    street_number: '10',
+    rm: '123456789',
+    street: 'Rue de la Paix',
+    postal_code: '75001',
+    city: 'Paris',
+    country: 'FR',
+    email: 'contact@ma-societe.fr',
+    phone_number: '+33 1 23 45 67 89',
+    logo_url: 'https://example.com/logo.png',
+    activity_category: 'IT',
+    status: 'active',
+    created_at: new Date(),
+    updated_at: new Date()
   };
 
   // BehaviorSubjects

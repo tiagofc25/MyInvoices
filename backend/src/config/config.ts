@@ -5,4 +5,5 @@ export const config = () => ({
   db_password: process.env.DB_PASSWORD,
   db_name: process.env.DB_NAME,
   jwt_secret: process.env.JWT_SECRET,
+  client_url: process.env.CLIENT_URL,
   })
