@@ -98,6 +98,13 @@ export class AuthService {
   }
 
   /**
+   * Déconnexion de l'utilisateur (alias pour logout)
+   */
+  signOut(): Observable<LogoutResponse> {
+    return this.logout();
+  }
+
+  /**
    * Gestion de la réponse d'authentification
    */
   private handleAuthResponse(response: AuthTokens): void {
