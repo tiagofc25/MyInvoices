@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { User } from './users.entity';
+import { Profile } from 'src/profile/entities/profile.entity';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { SignUpDto } from 'src/auth/dto/signup.dto';
@@ -9,6 +10,8 @@ export class UsersService {
   constructor(
     @InjectRepository(User)
     private usersRepository: Repository<User>,
+    @InjectRepository(Profile)
+    private profileRepository: Repository<Profile>,
   ) {}
 
   async findOne(email: string): Promise<User | undefined> {
@@ -23,6 +26,14 @@ export class UsersService {
 
   async create(userDto: SignUpDto): Promise<User> {
     const newUser = this.usersRepository.create(userDto);
-    return this.usersRepository.save(newUser);
+    const savedUser = await this.usersRepository.save(newUser);
+
+    // Création d'un profil vide associé à l'utilisateur
+    const profile = this.profileRepository.create({
+      user_id: savedUser.id,
+    });
+    await this.profileRepository.save(profile);
+
+    return savedUser;
   }
 }
