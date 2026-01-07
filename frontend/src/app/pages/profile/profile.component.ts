@@ -1,11 +1,15 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterModule, Router, NavigationEnd } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { ProfileService } from '../../services/profile.service';
+import { Profile } from '../../models/profile.model';
+import { Subscription, filter } from 'rxjs';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, ButtonModule],
+  imports: [CommonModule, RouterModule, ButtonModule],
   template: `
     <div class="profile-page">
       <div class="page-header">
@@ -13,17 +17,17 @@ import { ButtonModule } from 'primeng/button';
           <h1 class="page-title">Profil</h1>
           <p class="page-subtitle">Gérez vos informations personnelles</p>
         </div>
-        <button pButton label="Modifier" icon="pi pi-pencil" class="p-button-outlined"></button>
+        <button pButton label="Modifier" icon="pi pi-pencil" class="p-button-outlined" routerLink="/profile/edit"></button>
       </div>
 
       <div class="profile-card">
         <div class="profile-header">
-          <div class="profile-avatar">
-            <i class="pi pi-user"></i>
+          <div class="profile-avatar" [style.background-image]="getProfilePictureUrl()">
+            <i *ngIf="!profile?.profile_picture" class="pi pi-user"></i>
           </div>
           <div class="profile-main-info">
-            <h2>Utilisateur</h2>
-            <span class="role-badge">Administrateur</span>
+            <h2>{{ getDisplayName() }}</h2>
+            <span class="role-badge">{{ profile?.company_role || 'Non renseigné' }}</span>
           </div>
         </div>
 
@@ -31,12 +35,34 @@ import { ButtonModule } from 'primeng/button';
           <h3 class="section-title">Informations personnelles</h3>
           <div class="info-grid">
             <div class="info-item">
-              <span class="info-label">Email</span>
-              <span class="info-value">user&#64;example.com</span>
+              <span class="info-label">Prénom</span>
+              <span class="info-value">{{ profile?.first_name || 'non renseigné' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Nom</span>
+              <span class="info-value">{{ profile?.last_name || 'non renseigné' }}</span>
             </div>
             <div class="info-item">
               <span class="info-label">Téléphone</span>
-              <span class="info-value">-</span>
+              <span class="info-value">{{ profile?.phone || 'non renseigné' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Email professionnel</span>
+              <span class="info-value">{{ profile?.professional_email || 'non renseigné' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-section">
+          <h3 class="section-title">Informations professionnelles</h3>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-label">Rôle dans l'entreprise</span>
+              <span class="info-value">{{ profile?.company_role || 'non renseigné' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Date d'arrivée</span>
+              <span class="info-value">{{ getHireDateMonths() }}</span>
             </div>
           </div>
         </div>
@@ -99,6 +125,8 @@ import { ButtonModule } from 'primeng/button';
       height: 80px;
       border-radius: 50%;
       background-color: var(--primary-100);
+      background-size: cover;
+      background-position: center;
       color: var(--primary-600);
       display: flex;
       align-items: center;
@@ -164,5 +192,83 @@ import { ButtonModule } from 'primeng/button';
     }
   `]
 })
-export class ProfileComponent {}
+export class ProfileComponent implements OnInit, OnDestroy {
+  profile: Profile | null = null;
+  isLoading = false;
+  private profileService = inject(ProfileService);
+  private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
+  private ngZone = inject(NgZone);
+  private routerSubscription?: Subscription;
+
+  ngOnInit(): void {
+    this.loadProfile();
+    
+    this.routerSubscription = this.router.events
+      .pipe(filter(event => event instanceof NavigationEnd))
+      .subscribe((event: NavigationEnd) => {
+        if (event.url === '/profile' || event.urlAfterRedirects === '/profile') {
+          this.loadProfile();
+        }
+      });
+  }
+
+  ngOnDestroy(): void {
+    if (this.routerSubscription) {
+      this.routerSubscription.unsubscribe();
+    }
+  }
+
+  loadProfile(): void {
+    this.isLoading = true;
+    this.profileService.getCurrentProfile().subscribe({
+      next: (profile) => {
+        this.ngZone.run(() => {
+          this.profile = profile;
+          this.isLoading = false;
+          this.cdr.markForCheck();
+        });
+      },
+      error: (error) => {
+        console.error('Erreur lors du chargement du profil:', error);
+        this.ngZone.run(() => {
+          this.isLoading = false;
+        });
+      }
+    });
+  }
+
+  getProfilePictureUrl(): string {
+    return this.profile?.profile_picture ? `url(${this.profile.profile_picture})` : 'none';
+  }
+
+  getDisplayName(): string {
+    if (this.profile?.first_name || this.profile?.last_name) {
+      const parts = [this.profile.first_name, this.profile.last_name].filter(Boolean);
+      return parts.join(' ') || 'Utilisateur';
+    }
+    return 'Utilisateur';
+  }
+
+  getHireDateMonths(): string {
+    if (!this.profile?.hire_date) {
+      return 'non renseigné';
+    }
+
+    const hireDate = new Date(this.profile.hire_date);
+    const now = new Date();
+    
+    const yearsDiff = now.getFullYear() - hireDate.getFullYear();
+    const monthsDiff = now.getMonth() - hireDate.getMonth();
+    const totalMonths = yearsDiff * 12 + monthsDiff;
+
+    if (totalMonths < 1) {
+      return 'Moins d\'un mois';
+    } else if (totalMonths === 1) {
+      return '1 mois';
+    } else {
+      return `${totalMonths} mois`;
+    }
+  }
+}
 

@@ -58,6 +58,10 @@ export const routes: Routes = [
       {
         path: 'profile',
         loadComponent: () => import('./pages/profile/profile.component').then(m => m.ProfileComponent)
+      },
+      {
+        path: 'profile/edit',
+        loadComponent: () => import('./pages/profile/profile-edit.component').then(m => m.ProfileEditComponent)
       }
     ]
   },
