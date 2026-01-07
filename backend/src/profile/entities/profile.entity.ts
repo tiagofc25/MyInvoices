@@ -27,6 +27,18 @@ export class Profile {
   @Column({ type: 'varchar', length: 255, nullable: true })
   phone: string;
 
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  company_role: string;
+
+  @Column({ type: 'date', nullable: true })
+  hire_date: Date;
+
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  profile_picture: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  professional_email: string;
+
   @CreateDateColumn()
   created_at: Date;
 
