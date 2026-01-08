@@ -1,0 +1,126 @@
+<p-dialog
+  [header]="isEditMode ? 'Modifier le produit' : 'Nouveau produit'"
+  [(visible)]="visible"
+  [modal]="true"
+  [style]="{ width: '500px' }"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="product-dialog"
+  (onHide)="onCancel()"
+>
+  <form [formGroup]="productForm" class="product-form">
+    <div class="form-row">
+      <div class="form-field flex-1">
+        <label for="name">Nom du produit <span class="required">*</span></label>
+        <div class="input-wrapper">
+          <i class="pi pi-box input-icon"></i>
+          <input
+            pInputText
+            id="name"
+            formControlName="name"
+            placeholder="Ex: Service de consultation"
+            [class.input-error]="isFieldInvalid('name')"
+          />
+        </div>
+        <small *ngIf="isFieldInvalid('name')" class="error-message">
+          <i class="pi pi-exclamation-circle"></i>
+          Le nom est requis
+        </small>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-field flex-1">
+        <label for="reference">Référence</label>
+        <div class="input-wrapper">
+          <i class="pi pi-hashtag input-icon"></i>
+          <input
+            pInputText
+            id="reference"
+            formControlName="reference"
+            placeholder="Ex: PROD-001"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-field flex-1">
+        <label for="description">Description</label>
+        <textarea
+          pTextarea
+          id="description"
+          formControlName="description"
+          placeholder="Description du produit ou service..."
+          [rows]="3"
+          [autoResize]="true"
+        ></textarea>
+      </div>
+    </div>
+
+    <div class="form-row two-cols">
+      <div class="form-field">
+        <label for="price">Prix unitaire HT <span class="required">*</span></label>
+        <p-inputNumber
+          id="price"
+          formControlName="price"
+          mode="currency"
+          currency="EUR"
+          locale="fr-FR"
+          [minFractionDigits]="2"
+          [maxFractionDigits]="2"
+          placeholder="0,00"
+          styleClass="price-input"
+        ></p-inputNumber>
+        <small *ngIf="isFieldInvalid('price')" class="error-message">
+          <i class="pi pi-exclamation-circle"></i>
+          Le prix est requis
+        </small>
+      </div>
+
+      <div class="form-field">
+        <label for="unit">Unité</label>
+        <p-select
+          id="unit"
+          formControlName="unit"
+          [options]="units"
+          placeholder="Sélectionner"
+          styleClass="unit-dropdown"
+        ></p-select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-field" style="max-width: 200px;">
+        <label for="taxRate">Taux de TVA</label>
+        <p-select
+          id="taxRate"
+          formControlName="taxRate"
+          [options]="taxRates"
+          placeholder="TVA"
+          styleClass="tax-dropdown"
+        ></p-select>
+      </div>
+    </div>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <div class="dialog-footer">
+      <button 
+        pButton 
+        label="Annuler" 
+        icon="pi pi-times" 
+        class="p-button-text" 
+        (click)="onCancel()"
+      ></button>
+      <button 
+        pButton 
+        [label]="isEditMode ? 'Enregistrer' : 'Créer'" 
+        icon="pi pi-check" 
+        [disabled]="productForm.invalid || isSaving" 
+        [loading]="isSaving" 
+        (click)="onSave()"
+      ></button>
+    </div>
+  </ng-template>
+</p-dialog>
