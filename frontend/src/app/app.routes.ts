@@ -48,6 +48,14 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/invoices/invoices.component').then(m => m.InvoicesComponent)
       },
       {
+        path: 'invoices/new',
+        loadComponent: () => import('./pages/invoices/invoice-form.component').then(m => m.InvoiceFormComponent)
+      },
+      {
+        path: 'invoices/:id',
+        loadComponent: () => import('./pages/invoices/invoice-form.component').then(m => m.InvoiceFormComponent)
+      },
+      {
         path: 'products',
         loadComponent: () => import('./pages/products/products.component').then(m => m.ProductsComponent)
       },
