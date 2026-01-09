@@ -337,12 +337,11 @@ import { Company } from '../../models/company.model';
                     <p-fileUpload
                       mode="basic"
                       chooseLabel="Choisir un logo"
-                      [auto]="true"
+                      [auto]="false"
                       accept="image/*"
                       [maxFileSize]="1000000"
                       (onSelect)="onLogoUpload($event)"
                       [customUpload]="true"
-                      (uploadHandler)="onLogoUpload($event)"
                     ></p-fileUpload>
                     <small class="helper-text">
                       <i class="pi pi-info-circle"></i>
@@ -800,6 +799,7 @@ export class OnboardingComponent implements OnInit {
   currentStep = 0;
   isLoading = false;
   logoPreview: string | null = null;
+  logoFile: File | null = null;
 
   steps: MenuItem[] = [
     { label: 'Informations légales' },
@@ -960,10 +960,13 @@ export class OnboardingComponent implements OnInit {
   onLogoUpload(event: any): void {
     const file = event.files ? event.files[0] : event.currentFiles[0];
     if (file) {
+      // Stocker le fichier pour l'upload
+      this.logoFile = file;
+      
+      // Créer une preview pour l'affichage
       const reader = new FileReader();
       reader.onload = (e: any) => {
         this.logoPreview = e.target.result;
-        this.onboardingForm.patchValue({ logo_url: e.target.result });
       };
       reader.readAsDataURL(file);
     }
@@ -971,6 +974,7 @@ export class OnboardingComponent implements OnInit {
 
   removeLogo(): void {
     this.logoPreview = null;
+    this.logoFile = null;
     this.onboardingForm.patchValue({ logo_url: '' });
   }
 
@@ -992,7 +996,12 @@ export class OnboardingComponent implements OnInit {
         status: 'active'
       };
 
-      this.companyService.updateCompanyById(company.id, companyData).subscribe({
+      // Retirer logo_url des données si on a un fichier à uploader
+      if (this.logoFile) {
+        delete companyData.logo_url;
+      }
+
+      this.companyService.updateCompanyById(company.id, companyData, this.logoFile || undefined).subscribe({
         next: (updatedCompany) => {
           console.log('Onboarding completed successfully:', updatedCompany);
           // Mettre à jour le localStorage avec les nouvelles données
