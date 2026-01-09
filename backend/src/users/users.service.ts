@@ -36,4 +36,8 @@ export class UsersService {
 
     return savedUser;
   }
+
+  async updatePassword(userId: number, hashedPassword: string): Promise<void> {
+    await this.usersRepository.update(userId, { password: hashedPassword });
+  }
 }

@@ -70,6 +70,7 @@ import { CompanyUserModule } from './company-user/company-user.module';
           Client,
           Permission,
         ],
+        // synchronize: true,
         synchronize: process.env.NODE_ENV === 'development',
         autoLoadEntities: true,
       }),

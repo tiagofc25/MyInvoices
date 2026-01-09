@@ -1,0 +1,50 @@
+<p-toast></p-toast>
+
+<div class="profile-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Profil</h1>
+      <p class="page-subtitle">Gérez vos informations personnelles</p>
+    </div>
+    <button pButton label="Modifier" icon="pi pi-pencil" class="p-button-outlined" (click)="editDialogVisible = true"></button>
+  </div>
+
+  <div class="profile-card">
+    <div class="profile-header">
+      <div class="profile-avatar">
+        <i class="pi pi-user"></i>
+      </div>
+      <div class="profile-main-info">
+        <h2>{{ profile.firstName }} {{ profile.lastName }}</h2>
+        <span class="role-badge">{{ profile.role }}</span>
+      </div>
+    </div>
+
+    <div class="info-section">
+      <h3 class="section-title">Informations personnelles</h3>
+      <div class="info-grid">
+        <div class="info-item">
+          <span class="info-label">Email</span>
+          <span class="info-value">{{ profile.email || '-' }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Téléphone</span>
+          <span class="info-value">{{ profile.phone || '-' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-section">
+      <h3 class="section-title">Sécurité</h3>
+      <button pButton label="Changer le mot de passe" icon="pi pi-lock" class="p-button-text" (click)="passwordDialogVisible = true"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Dialog de modification du profil -->
+<app-edit-profile-dialog
+  [(visible)]="editDialogVisible"
+  [profile]="profile"
+  [isSaving]="isSaving"
+  (save)="onSaveProfile($event)"
+></app-edit-profile-dialog>

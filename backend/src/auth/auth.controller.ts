@@ -4,8 +4,10 @@ import { AuthService } from './auth.service';
 import { SignInDto } from './dto/signin.dto';
 import { SignUpDto } from './dto/signup.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { ClassSerializerInterceptor } from '@nestjs/common';
 import { RefreshAuthGuard } from './guards/refresh-auth.guard';
+import { AuthGuard } from './guards/auth.guard';
 import { CurrentUser } from './decorators/current-user.decorators';
 
 @Controller('auth')
@@ -42,5 +44,15 @@ export class AuthController {
   @Post('logout')
   async logout() {
     return { message: 'Logged out successfully' };
+  }
+
+  @UseGuards(AuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('change-password')
+  async changePassword(
+    @CurrentUser() user: { sub: number },
+    @Body() changePasswordDto: ChangePasswordDto,
+  ) {
+    return this.authService.changePassword(user.sub, changePasswordDto);
   }
 }
