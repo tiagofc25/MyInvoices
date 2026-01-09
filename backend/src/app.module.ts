@@ -37,11 +37,13 @@ import { UserRolesModule } from './user-roles/user-roles.module';
 import { InfoModule } from './info/info.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { CompanyUserModule } from './company-user/company-user.module';
+import { S3Module } from './s3/s3.module';
 
 @Module({
   imports: [
     InfoModule,
     InvoiceModule,
+    S3Module,
     ConfigModule.forRoot({
       isGlobal: true,
       load: [config],

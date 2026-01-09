@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, ParseIntPipe, ForbiddenException } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, ParseIntPipe, ForbiddenException, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ProfileService } from './profile.service';
 import { CreateProfileDto } from './dto/create-profile.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -39,17 +40,18 @@ export class ProfileController {
 
   @UseGuards(AuthGuard)
   @Patch('/user/:userId')
+  @UseInterceptors(FileInterceptor('profile_picture'))
   async update(
     @Param('userId', ParseIntPipe) userId: number,
     @Body() updateProfileDto: UpdateProfileDto,
-    @CurrentUser() user: JwtPayload,
+    @UploadedFile() file?: any,
+    @CurrentUser() user?: JwtPayload,
   ) {
-
-    if (user.sub !== userId) {
+    if (user && user.sub !== userId) {
       throw new ForbiddenException('Vous ne pouvez modifier que votre propre profil');
     }
 
-    return this.profileService.update(userId, updateProfileDto);
+    return this.profileService.update(userId, updateProfileDto, file);
   }
 
   @Delete(':id')
