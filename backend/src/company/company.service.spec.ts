@@ -121,6 +121,21 @@ describe('CompanyService', () => {
       expect(companyRepository.create).not.toHaveBeenCalled();
       expect(companyRepository.save).not.toHaveBeenCalled();
     });
+
+    it('should include COMPANY_SIRET_ALREADY_EXISTS error code in the exception', async () => {
+      companyRepository.findOne.mockResolvedValue(mockCompany);
+
+      try {
+        await service.create(createCompanyDto);
+      } catch (error) {
+        expect(error).toBeInstanceOf(CompanyAlreadyExistsException);
+        expect(error.getResponse()).toMatchObject({
+          error: 'COMPANY_SIRET_ALREADY_EXISTS',
+          message: `A company with SIRET ${createCompanyDto.siret} already exists`,
+          statusCode: 400,
+        });
+      }
+    });
   });
 
   describe('findAll', () => {
