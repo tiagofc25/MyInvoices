@@ -256,7 +256,7 @@ export class InvoiceController {
   <table>
     <thead>
       <tr>
-        <th>Description</th>
+        <th>Descriptionn</th>
         <th style="text-align: center;">Qté</th>
         <th style="text-align: right;">Prix unit. HT</th>
         <th style="text-align: center;">TVA</th>
