@@ -9,7 +9,9 @@ import {
   AuthTokens, 
   RefreshTokenResponse, 
   LogoutResponse,
-  User 
+  User,
+  ChangePasswordDto,
+  ChangePasswordResponse
 } from '../models';
 
 @Injectable({
@@ -217,6 +219,20 @@ export class AuthService {
     localStorage.removeItem('currentUser');
     localStorage.removeItem('currentCompany');
     this.currentUserSubject.next(null);
+  }
+
+  /**
+   * Changement de mot de passe
+   */
+  changePassword(data: ChangePasswordDto): Observable<ChangePasswordResponse> {
+    return this.http.post<ChangePasswordResponse>(`${this.API_URL}/change-password`, data, {
+      withCredentials: true
+    }).pipe(
+      catchError(error => {
+        console.error('Erreur lors du changement de mot de passe:', error);
+        return throwError(() => error);
+      })
+    );
   }
 }
 
