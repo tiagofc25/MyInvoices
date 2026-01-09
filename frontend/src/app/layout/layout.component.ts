@@ -1,9 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { RippleModule } from 'primeng/ripple';
 import { TooltipModule } from 'primeng/tooltip';
+import { CompanyService } from '../services/company.service';
 
 interface MenuItem {
   label: string;
@@ -385,9 +386,11 @@ interface MenuSection {
     }
   `]
 })
-export class LayoutComponent {
+export class LayoutComponent implements OnInit {
   isSidebarOpen = false;
-
+  private companyService = inject(CompanyService);
+  private router = inject(Router);
+  
   menuSections: MenuSection[] = [
     {
       title: 'Fonctionnalités',
@@ -400,13 +403,32 @@ export class LayoutComponent {
     {
       title: 'Configuration',
       items: [
-        { label: 'Entreprise', route: '/company', icon: 'pi-building' },
+        { label: 'Entreprise', route: '/company/1', icon: 'pi-building' },
         { label: 'Profil', route: '/profile', icon: 'pi-user' }
       ]
     }
   ];
 
-  constructor(private router: Router) {}
+  ngOnInit(): void {
+    // Récupérer l'entreprise courante pour mettre à jour la route
+    this.companyService.getCurrentCompany().subscribe({
+      next: (company) => {
+        if (company?.id) {
+          // Mettre à jour la route de l'entreprise avec l'ID réel
+          const configSection = this.menuSections.find(s => s.title === 'Configuration');
+          if (configSection) {
+            const companyItem = configSection.items.find(i => i.label === 'Entreprise');
+            if (companyItem) {
+              companyItem.route = `/company/${company.id}`;
+            }
+          }
+        }
+      },
+      error: (error) => {
+        console.error('Erreur lors de la récupération de l\'entreprise:', error);
+      }
+    });
+  }
 
   toggleSidebar(): void {
     this.isSidebarOpen = !this.isSidebarOpen;

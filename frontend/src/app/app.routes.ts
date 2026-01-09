@@ -52,7 +52,7 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/products/products.component').then(m => m.ProductsComponent)
       },
       {
-        path: 'company',
+        path: 'company/:id',
         loadComponent: () => import('./pages/company/company.component').then(m => m.CompanyComponent)
       },
       {
