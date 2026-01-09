@@ -2,6 +2,12 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { ChangePasswordDialogComponent } from './change-password-dialog/change-password-dialog.component';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
+import { 
+  EditProfileDialogComponent, 
+  ProfileData 
+} from './components/edit-profile-dialog/edit-profile-dialog.component';
 
 @Component({
   selector: 'app-profile',
@@ -9,16 +15,20 @@ import { ChangePasswordDialogComponent } from './change-password-dialog/change-p
   imports: [
     CommonModule,
     ButtonModule,
-    ChangePasswordDialogComponent
+    ChangePasswordDialogComponent,
+    ToastModule,
+    EditProfileDialogComponent,
   ],
+  providers: [MessageService],
   template: `
+    <p-toast></p-toast>
     <div class="profile-page">
       <div class="page-header">
         <div>
           <h1 class="page-title">Profil</h1>
           <p class="page-subtitle">Gérez vos informations personnelles</p>
         </div>
-        <button pButton label="Modifier" icon="pi pi-pencil" class="p-button-outlined"></button>
+        <button pButton label="Modifier" icon="pi pi-pencil" class="p-button-outlined" (click)="editDialogVisible = true"></button>
       </div>
 
       <div class="profile-card">
@@ -27,8 +37,8 @@ import { ChangePasswordDialogComponent } from './change-password-dialog/change-p
             <i class="pi pi-user"></i>
           </div>
           <div class="profile-main-info">
-            <h2>Utilisateur</h2>
-            <span class="role-badge">Administrateur</span>
+            <h2>{{ profile.firstName }} {{ profile.lastName }}</h2>
+            <span class="role-badge">{{ profile.role }}</span>
           </div>
         </div>
 
@@ -37,25 +47,33 @@ import { ChangePasswordDialogComponent } from './change-password-dialog/change-p
           <div class="info-grid">
             <div class="info-item">
               <span class="info-label">Email</span>
-              <span class="info-value">user&#64;example.com</span>
+              <span class="info-value">{{ profile.email }}</span>
             </div>
             <div class="info-item">
               <span class="info-label">Téléphone</span>
-              <span class="info-value">-</span>
+              <span class="info-value">{{ profile.phone || '-' }}</span>
             </div>
           </div>
         </div>
 
         <div class="info-section">
           <h3 class="section-title">Sécurité</h3>
-          <button pButton label="Changer le mot de passe" icon="pi pi-lock" class="p-button-text" (click)="showPasswordDialog = true"></button>
+          <button pButton label="Changer le mot de passe" icon="pi pi-lock" class="p-button-text" (click)="passwordDialogVisible = true"></button>
         </div>
       </div>
     </div>
 
+    <!-- Dialog de modification du profil -->
+    <app-edit-profile-dialog
+      [(visible)]="editDialogVisible"
+      [profile]="profile"
+      [isSaving]="isSaving"
+      (save)="onSaveProfile($event)">
+    </app-edit-profile-dialog>
+
     <!-- Dialog de changement de mot de passe -->
     <app-change-password-dialog
-      [(visible)]="showPasswordDialog"
+      [(visible)]="passwordDialogVisible"
       (passwordChanged)="onPasswordChanged()">
     </app-change-password-dialog>
   `,
@@ -176,11 +194,50 @@ import { ChangePasswordDialogComponent } from './change-password-dialog/change-p
   `]
 })
 export class ProfileComponent {
-  showPasswordDialog = false;
+  // Profile data (would come from a service in real app)
+  profile: ProfileData = {
+    firstName: 'Utilisateur',
+    lastName: '',
+    email: 'user@example.com',
+    phone: '',
+    role: 'Administrateur'
+  };
+
+  // Dialog visibility
+  editDialogVisible = false;
+  passwordDialogVisible = false;
+
+  // Loading state
+  isSaving = false;
+
+  constructor(private messageService: MessageService) {}
+
+  onSaveProfile(data: Partial<ProfileData>): void {
+    this.isSaving = true;
+    
+    // Simulate API call
+    setTimeout(() => {
+      this.profile = {
+        ...this.profile,
+        ...data
+      };
+      
+      this.isSaving = false;
+      this.editDialogVisible = false;
+      
+      this.messageService.add({
+        severity: 'success',
+        summary: 'Succès',
+        detail: 'Profil mis à jour avec succès'
+      });
+    }, 1000);
+  }
 
   onPasswordChanged(): void {
-    // Vous pouvez ajouter ici une logique supplémentaire après le changement de mot de passe
-    console.log('Mot de passe modifié avec succès');
+    this.messageService.add({
+      severity: 'success',
+      summary: 'Succès',
+      detail: 'Mot de passe modifié avec succès'
+    });
   }
 }
-

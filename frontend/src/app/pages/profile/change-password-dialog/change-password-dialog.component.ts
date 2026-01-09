@@ -1,10 +1,11 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { PasswordModule } from 'primeng/password';
 import { MessageModule } from 'primeng/message';
+import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-change-password-dialog',
@@ -21,6 +22,8 @@ import { MessageModule } from 'primeng/message';
   styleUrl: './change-password-dialog.component.css'
 })
 export class ChangePasswordDialogComponent {
+  private authService = inject(AuthService);
+
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() passwordChanged = new EventEmitter<void>();
@@ -89,15 +92,27 @@ export class ChangePasswordDialogComponent {
     this.isLoading = true;
     this.errorMessage = '';
 
-    // Simulation d'un appel API mais a remplacer
-    setTimeout(() => {
-      this.isLoading = false;
-      this.successMessage = 'Votre mot de passe a été modifié avec succès.';
-      this.passwordChanged.emit();
-      
-      setTimeout(() => {
-        this.closeDialog();
-      }, 2000);
-    }, 1500);
+    this.authService.changePassword({
+      currentPassword: this.currentPassword,
+      newPassword: this.newPassword
+    }).subscribe({
+      next: () => {
+        this.isLoading = false;
+        this.successMessage = 'Votre mot de passe a été modifié avec succès.';
+        this.passwordChanged.emit();
+        
+        setTimeout(() => {
+          this.closeDialog();
+        }, 2000);
+      },
+      error: (error) => {
+        this.isLoading = false;
+        if (error.status === 401) {
+          this.errorMessage = 'Le mot de passe actuel est incorrect.';
+        } else {
+          this.errorMessage = error.error?.message || 'Une erreur est survenue lors du changement de mot de passe.';
+        }
+      }
+    });
   }
 }

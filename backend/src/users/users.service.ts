@@ -25,4 +25,8 @@ export class UsersService {
     const newUser = this.usersRepository.create(userDto);
     return this.usersRepository.save(newUser);
   }
+
+  async updatePassword(userId: number, hashedPassword: string): Promise<void> {
+    await this.usersRepository.update(userId, { password: hashedPassword });
+  }
 }
