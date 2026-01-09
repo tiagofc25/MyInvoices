@@ -999,7 +999,7 @@ export class OnboardingComponent implements OnInit {
           localStorage.setItem('currentCompany', JSON.stringify(updatedCompany));
           this.isLoading = false;
           // Rediriger vers la page de succès
-          this.router.navigate(['/onboarding-success']);
+          this.router.navigate(['/onboarding/success']);
         },
         error: (error) => {
           console.error('Error completing onboarding:', error);

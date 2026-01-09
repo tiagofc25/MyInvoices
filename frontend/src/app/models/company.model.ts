@@ -1,3 +1,5 @@
+export type CompanyUserRole = 'admin' | 'member' | 'viewer';
+
 export interface Company {
   id?: number;
   name: string;
@@ -20,6 +22,7 @@ export interface Company {
   status?: 'onboarding_pending' | 'active' | 'suspended' | 'inactive';
   created_at?: Date;
   updated_at?: Date;
+  role?: CompanyUserRole;
 }
 
 export interface OnboardingStep {

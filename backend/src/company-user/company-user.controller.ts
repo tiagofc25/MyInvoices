@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get, UseGuards, Param, ParseIntPipe } from '@nestjs/common';
 import { CompanyUserService } from './company-user.service';
 import { AuthGuard } from 'src/auth/guards/auth.guard';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorators';
@@ -16,6 +16,18 @@ export class CompanyUserController {
   @Get('admin-companies')
   async getAdminCompanies(@AuthDecorators.CurrentUser() user: { sub: number }) {
     return this.companyUserService.findCompaniesByUserWhereAdmin(user.sub);
+  }
+
+  /**
+   * Récupère toutes les companies où l'utilisateur est associé (admin ou membre)
+   * avec le rôle de l'utilisateur intégré dans chaque company
+   * @param userId - L'ID de l'utilisateur
+   * @returns Array of companies with user role integrated
+   */
+  @UseGuards(AuthGuard)
+  @Get(':userId/companies')
+  async getUserCompanies(@Param('userId', ParseIntPipe) userId: number) {
+    return this.companyUserService.findAllCompaniesByUser(userId);
   }
 }
 
