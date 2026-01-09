@@ -7,6 +7,7 @@ import { OnboardingDto } from './dto/onboarding.dto';
 import { Company } from 'src/company/entities/company.entity';
 import { User } from 'src/users/users.entity';
 import { CompanyUser } from 'src/company-user/entities/company-user.entity';
+import { Profile } from 'src/profile/entities/profile.entity';
 import { CompanyStatus } from 'src/company/enums/company-status.enum';
 import { CompanyUserRole } from 'src/company-user/enums/company-user-role.enum';
 
@@ -106,6 +107,12 @@ export class OnboardingService {
         is_active: true,
       });
       const savedUser = await queryRunner.manager.save(user);
+
+      // Étape 2.5 : Création d'un profil vide associé à l'utilisateur
+      const profile = queryRunner.manager.create(Profile, {
+        user_id: savedUser.id,
+      });
+      await queryRunner.manager.save(profile);
 
       // Étape 3 : Liaison utilisateur-entreprise avec rôle ADMIN
       const companyUser = queryRunner.manager.create(CompanyUser, {

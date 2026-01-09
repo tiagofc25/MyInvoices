@@ -1,9 +1,12 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, ParseIntPipe, ForbiddenException } from '@nestjs/common';
 import { ProfileService } from './profile.service';
 import { CreateProfileDto } from './dto/create-profile.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { AuthGuard } from 'src/auth/guards/auth.guard';
+import { CurrentUser } from 'src/auth/decorators/current-user.decorators';
+import type { JwtPayload } from 'src/auth/interfaces/jwt-payload.interface';
 
-@Controller('profile')
+@Controller('profil')
 export class ProfileController {
   constructor(private readonly profileService: ProfileService) {}
 
@@ -17,14 +20,36 @@ export class ProfileController {
     return this.profileService.findAll();
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.profileService.findOne(+id);
+  @UseGuards(AuthGuard)
+  @Get('/user/:userId')
+  async getProfileByUserId(
+    @Param('userId', ParseIntPipe) userId: number,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.profileService.findOneByUserId(userId);
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateProfileDto: UpdateProfileDto) {
-    return this.profileService.update(+id, updateProfileDto);
+  @UseGuards(AuthGuard)
+  @Get(':id')
+  async getProfileById(
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.profileService.findOne(id);
+  }
+
+  @UseGuards(AuthGuard)
+  @Patch('/user/:userId')
+  async update(
+    @Param('userId', ParseIntPipe) userId: number,
+    @Body() updateProfileDto: UpdateProfileDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+
+    if (user.sub !== userId) {
+      throw new ForbiddenException('Vous ne pouvez modifier que votre propre profil');
+    }
+
+    return this.profileService.update(userId, updateProfileDto);
   }
 
   @Delete(':id')
