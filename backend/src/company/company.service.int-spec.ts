@@ -12,17 +12,35 @@ import {
 import { LegalForm, CreateCompanyDto } from './dto/create-company.dto';
 import { AppEntities } from '../../src/entities';
 import { S3Service } from '../s3/s3.service';
+import { InvoiceArticle } from 'src/invoice-article/entities/invoice-article.entity';
+import { Payment } from 'src/payment/entities/payment.entity';
+import { Invoice } from 'src/invoice/entities/invoice.entity';
+import { Article } from 'src/article/entities/article.entity';
+import { Client } from 'src/client/entities/client.entity';
+import { CompanyUser } from 'src/company-user/entities/company-user.entity';
+import { PaymentMethod } from 'src/payment-method/entities/payment-method.entity';
+import { InvoiceSequence } from 'src/invoice-sequence/entities/invoice-sequence.entity';
 
 describe('CompanyService (MariaDB Integration)', () => {
   let service: CompanyService;
   let repository: Repository<Company>;
+  let invoiceArticleRepository: Repository<InvoiceArticle>;
+  let paymentRepository: Repository<Payment>;
+  let invoiceRepository: Repository<Invoice>;
+  let articleRepository: Repository<Article>;
+  let clientRepository: Repository<Client>;
+  let companyUserRepository: Repository<CompanyUser>;
+  let paymentMethodRepository: Repository<PaymentMethod>;
+  let invoiceSequenceRepository: Repository<InvoiceSequence>;
   let dataSource: DataSource;
   let app: TestingModule;
   let s3Service: S3Service;
 
   const mockS3Service = {
     uploadFile: jest.fn(),
-    uploadCompanyLogo: jest.fn().mockResolvedValue('https://example.com/logo-uploaded.jpg'),
+    uploadCompanyLogo: jest
+      .fn()
+      .mockResolvedValue('https://example.com/logo-uploaded.jpg'),
     uploadProfilePhoto: jest.fn(),
     getFile: jest.fn(),
     deleteFile: jest.fn(),
@@ -44,7 +62,17 @@ describe('CompanyService (MariaDB Integration)', () => {
           entities: AppEntities,
           synchronize: false, // OK pour tests
         }),
-        TypeOrmModule.forFeature([Company]),
+        TypeOrmModule.forFeature([
+          Company,
+          InvoiceArticle,
+          Payment,
+          Invoice,
+          Article,
+          Client,
+          CompanyUser,
+          PaymentMethod,
+          InvoiceSequence,
+        ]),
       ],
       providers: [
         CompanyService,
@@ -58,12 +86,44 @@ describe('CompanyService (MariaDB Integration)', () => {
     app = module;
     service = module.get<CompanyService>(CompanyService);
     repository = module.get<Repository<Company>>(getRepositoryToken(Company));
+    invoiceArticleRepository = module.get<Repository<InvoiceArticle>>(
+      getRepositoryToken(InvoiceArticle),
+    );
+    paymentRepository = module.get<Repository<Payment>>(
+      getRepositoryToken(Payment),
+    );
+    invoiceRepository = module.get<Repository<Invoice>>(
+      getRepositoryToken(Invoice),
+    );
+    articleRepository = module.get<Repository<Article>>(
+      getRepositoryToken(Article),
+    );
+    clientRepository = module.get<Repository<Client>>(
+      getRepositoryToken(Client),
+    );
+    companyUserRepository = module.get<Repository<CompanyUser>>(
+      getRepositoryToken(CompanyUser),
+    );
+    paymentMethodRepository = module.get<Repository<PaymentMethod>>(
+      getRepositoryToken(PaymentMethod),
+    );
+    invoiceSequenceRepository = module.get<Repository<InvoiceSequence>>(
+      getRepositoryToken(InvoiceSequence),
+    );
     dataSource = module.get<DataSource>(DataSource);
     s3Service = module.get<S3Service>(S3Service);
   });
 
   beforeEach(async () => {
     await repository.query('SET FOREIGN_KEY_CHECKS=0;');
+    await invoiceArticleRepository.clear();
+    await paymentRepository.clear();
+    await invoiceRepository.clear();
+    await articleRepository.clear();
+    await clientRepository.clear();
+    await companyUserRepository.clear();
+    await paymentMethodRepository.clear();
+    await invoiceSequenceRepository.clear();
     await repository.clear();
     await repository.query('SET FOREIGN_KEY_CHECKS=1;');
     jest.clearAllMocks();
@@ -165,8 +225,12 @@ describe('CompanyService (MariaDB Integration)', () => {
       originalname: 'company-logo.png',
     };
 
-    const updated = await service.update(created.id, { name: 'Updated With Logo' }, fakeFile);
-    
+    const updated = await service.update(
+      created.id,
+      { name: 'Updated With Logo' },
+      fakeFile,
+    );
+
     expect(updated.name).toBe('Updated With Logo');
     expect(mockS3Service.uploadCompanyLogo).toHaveBeenCalledWith(
       created.id,
@@ -182,8 +246,10 @@ describe('CompanyService (MariaDB Integration)', () => {
       createCompanyDto({ siret: '55555555555555' }),
     );
 
-    const updated = await service.update(created.id, { name: 'Updated Without Logo' });
-    
+    const updated = await service.update(created.id, {
+      name: 'Updated Without Logo',
+    });
+
     expect(updated.name).toBe('Updated Without Logo');
     expect(mockS3Service.uploadCompanyLogo).not.toHaveBeenCalled();
   });
