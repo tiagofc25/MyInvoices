@@ -67,6 +67,9 @@ export class Client {
   @Column({ type: 'int', nullable: true })
   default_payment_method_id: number | null;
 
+  @Column({ type: 'boolean', default: false })
+  archived: boolean;
+
   @Column({ type: 'text', nullable: true })
   notes: string | null;
 
