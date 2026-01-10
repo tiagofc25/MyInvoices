@@ -4,11 +4,13 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { Client } from './entities/client.entity';
 import { Company } from 'src/company/entities/company.entity';
+import { Invoice } from 'src/invoice/entities/invoice.entity';
 import { ClientService } from './client.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import {
   ClientAlreadyExistException,
   ClientNotFoundExcepetion,
+  ClientHasInvoicesException,
 } from './exceptions/client.exceptions';
 import { CreateClientDto } from './dto/create-client.dto';
 import { AppEntities } from '../../src/entities';
@@ -18,6 +20,7 @@ describe('ClientService (MariaDB Integration)', () => {
   let service: ClientService;
   let repository: Repository<Client>;
   let companyRepository: Repository<Company>;
+  let invoiceRepository: Repository<Invoice>;
   let dataSource: DataSource;
   let app: TestingModule;
   let testCompany: Company;
@@ -34,8 +37,10 @@ describe('ClientService (MariaDB Integration)', () => {
           database: process.env.DB_NAME || 'my_invoice_test',
           entities: AppEntities,
           synchronize: false,
+          retryAttempts: 1,
+          retryDelay: 1000,
         }),
-        TypeOrmModule.forFeature([Client, Company]),
+        TypeOrmModule.forFeature([Client, Company, Invoice]),
       ],
       providers: [ClientService],
     }).compile();
@@ -46,11 +51,15 @@ describe('ClientService (MariaDB Integration)', () => {
     companyRepository = module.get<Repository<Company>>(
       getRepositoryToken(Company),
     );
+    invoiceRepository = module.get<Repository<Invoice>>(
+      getRepositoryToken(Invoice),
+    );
     dataSource = module.get<DataSource>(DataSource);
   });
 
   beforeEach(async () => {
     await repository.query('SET FOREIGN_KEY_CHECKS=0;');
+    await invoiceRepository.clear();
     await repository.clear();
     await companyRepository.clear();
     await repository.query('SET FOREIGN_KEY_CHECKS=1;');
@@ -244,7 +253,7 @@ describe('ClientService (MariaDB Integration)', () => {
     expect(updated.company_registration_number).toBe('66666666600001');
   });
 
-  it('should remove a client', async () => {
+  it('should remove a client without invoices', async () => {
     const created = await service.create(
       testCompany.id,
       createClientDto({ company_registration_number: '77777777700001' }),
@@ -257,10 +266,31 @@ describe('ClientService (MariaDB Integration)', () => {
     );
   });
 
+  it('should throw ClientHasInvoicesException when removing client with invoices', async () => {
+    const created = await service.create(
+      testCompany.id,
+      createClientDto({ company_registration_number: '88888888800001' }),
+    );
+
+    // Créer une facture pour ce client
+    await invoiceRepository.save({
+      company_id: testCompany.id,
+      client_id: created.id,
+      invoice_number: 'FAC-TEST-001',
+      invoice_date: new Date(),
+      status: 'draft',
+      currency: 'EUR',
+    });
+
+    await expect(service.remove(testCompany.id, created.id)).rejects.toThrow(
+      ClientHasInvoicesException,
+    );
+  });
+
   it('should throw if removing client from another company', async () => {
     const secondCompany = await companyRepository.save({
       name: 'Second Company',
-      siret: '88888888800000',
+      siret: '99999999900000',
       status: CompanyStatus.ACTIVE,
       country: 'FR',
     });
@@ -270,5 +300,80 @@ describe('ClientService (MariaDB Integration)', () => {
     await expect(service.remove(testCompany.id, client.id)).rejects.toThrow(
       ClientNotFoundExcepetion,
     );
+  });
+
+  it('should archive a client', async () => {
+    const created = await service.create(
+      testCompany.id,
+      createClientDto({ company_registration_number: '10101010100001' }),
+    );
+
+    const archived = await service.archive(testCompany.id, created.id);
+
+    expect(archived.archived).toBe(true);
+  });
+
+  it('should find invoices for a client', async () => {
+    const created = await service.create(
+      testCompany.id,
+      createClientDto({ company_registration_number: '30303030300001' }),
+    );
+
+    await invoiceRepository.save([
+      {
+        company_id: testCompany.id,
+        client_id: created.id,
+        invoice_number: 'FAC-001',
+        invoice_date: new Date(),
+        status: 'paid',
+        currency: 'EUR',
+      },
+      {
+        company_id: testCompany.id,
+        client_id: created.id,
+        invoice_number: 'FAC-002',
+        invoice_date: new Date(),
+        status: 'sent',
+        currency: 'EUR',
+      },
+    ]);
+
+    const invoices = await service.findInvoices(testCompany.id, created.id);
+
+    expect(invoices.length).toBe(2);
+  });
+
+  it('should get balance for a client', async () => {
+    const created = await service.create(
+      testCompany.id,
+      createClientDto({ company_registration_number: '40404040400001' }),
+    );
+
+    await invoiceRepository.save([
+      {
+        company_id: testCompany.id,
+        client_id: created.id,
+        invoice_number: 'FAC-001',
+        invoice_date: new Date(),
+        status: 'paid',
+        total_ttc: 3000,
+        currency: 'EUR',
+      },
+      {
+        company_id: testCompany.id,
+        client_id: created.id,
+        invoice_number: 'FAC-002',
+        invoice_date: new Date(),
+        status: 'sent',
+        total_ttc: 4800,
+        currency: 'EUR',
+      },
+    ]);
+
+    const balance = await service.getBalance(testCompany.id, created.id);
+
+    expect(balance.total_due).toBe(7800);
+    expect(balance.total_paid).toBe(3000);
+    expect(balance.balance).toBe(4800);
   });
 });

@@ -10,6 +10,7 @@ import {
   ClientNotFoundExcepetion,
   ClientCreationFailedException,
   ClientUpdateFailedException,
+  ClientHasInvoicesException,
 } from './exceptions/client.exceptions';
 
 @Injectable()
@@ -164,6 +165,15 @@ export class ClientService {
 
   async remove(company_id: number, client_id: number): Promise<void> {
     await this.findOne(company_id, client_id);
+
+    const invoicesCount = await this.invoiceRepository.count({
+      where: { client_id: client_id },
+    });
+
+    if (invoicesCount > 0) {
+      throw new ClientHasInvoicesException(client_id);
+    }
+
     await this.clientRepository.delete(client_id);
   }
 }
