@@ -2,6 +2,7 @@ import {
   BadRequestException,
   NotFoundException,
   InternalServerErrorException,
+  ConflictException,
 } from '@nestjs/common';
 
 export class ClientNotFoundExcepetion extends NotFoundException {
@@ -42,6 +43,16 @@ export class ClientUpdateFailedException extends InternalServerErrorException {
       error: 'CLIENT_UPDATE_FAILED',
       message: `Failed to update client ${client_id}`,
       statusCode: 500,
+    });
+  }
+}
+
+export class ClientHasInvoicesException extends ConflictException {
+  constructor(client_id: number) {
+    super({
+      error: 'CLIENT_HAS_INVOICES',
+      message: `Cannot delete client ${client_id} because it has invoices. Archive it instead.`,
+      statusCode: 409,
     });
   }
 }
