@@ -49,6 +49,30 @@ export class ClientController {
     return this.clientService.update(company_id, client_id, updateClientDto);
   }
 
+  @Patch(':client_id/archive')
+  archive(
+    @Param('company_id', ParseIntPipe) company_id: number,
+    @Param('client_id', ParseIntPipe) client_id: number,
+  ) {
+    return this.clientService.archive(company_id, client_id);
+  }
+
+  @Get(':client_id/invoices')
+  findInvoices(
+    @Param('company_id', ParseIntPipe) company_id: number,
+    @Param('client_id', ParseIntPipe) client_id: number,
+  ) {
+    return this.clientService.findInvoices(company_id, client_id);
+  }
+
+  @Get(':client_id/balance')
+  getBalance(
+    @Param('company_id', ParseIntPipe) company_id: number,
+    @Param('client_id', ParseIntPipe) client_id: number,
+  ) {
+    return this.clientService.getBalance(company_id, client_id);
+  }
+
   @Delete(':client_id')
   remove(
     @Param('company_id', ParseIntPipe) company_id: number,
