@@ -1,0 +1,209 @@
+<p-toast></p-toast>
+<div class="company-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Entreprise</h1>
+      <p class="page-subtitle">Informations de votre entreprise</p>
+    </div>
+  </div>
+
+  <!-- État de chargement -->
+  <div class="info-card" *ngIf="isLoading">
+    <div class="loading-state">
+      <i class="pi pi-spin pi-spinner"></i>
+      <p>Chargement des informations...</p>
+    </div>
+  </div>
+
+  <!-- État d'erreur -->
+  <div class="info-card" *ngIf="hasError && !isLoading">
+    <app-error-state 
+      [title]="errorTitle"
+      [message]="errorMessage">
+    </app-error-state>
+  </div>
+
+  <!-- Tabs de contenu -->
+  <div *ngIf="company && !isLoading && !hasError" class="tabs-container">
+    <!-- Tabs Navigation -->
+    <div class="tabs-nav">
+      <button 
+        class="tab-button" 
+        [class.active]="activeTab === 'info'"
+        (click)="activeTab = 'info'">
+        <i class="pi pi-building"></i>
+        <span>Informations</span>
+      </button>
+      <button 
+        class="tab-button" 
+        [class.active]="activeTab === 'collaborators'"
+        (click)="activeTab = 'collaborators'">
+        <i class="pi pi-users"></i>
+        <span>Collaborateurs</span>
+      </button>
+    </div>
+
+    <!-- Tab Content -->
+    <div class="tabs-content">
+      <!-- Onglet Informations -->
+      <div *ngIf="activeTab === 'info'" class="tab-panel">
+        <div class="info-header">
+          <div class="company-avatar" *ngIf="company.logo_url" [style.background-image]="'url(' + company.logo_url + ')'">
+          </div>
+          <div class="company-avatar" *ngIf="!company.logo_url">
+            <i class="pi pi-building"></i>
+          </div>
+          <div class="company-main-info">
+            <h2>{{ company.name }}</h2>
+            <p>{{ company.legal_form || 'Forme juridique non renseignée' }}</p>
+          </div>
+          <button 
+            *ngIf="isAdmin" 
+            pButton 
+            label="Modifier" 
+            icon="pi pi-pencil" 
+            class="p-button-outlined p-button-sm"
+            (click)="onEdit()">
+          </button>
+        </div>
+
+        <div class="info-section">
+          <h3 class="section-title">Informations légales</h3>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-label">SIRET</span>
+              <span class="info-value">{{ company.siret || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Capital social</span>
+              <span class="info-value">{{ formatCapital(company.capital) }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">N° TVA Intracommunautaire</span>
+              <span class="info-value">{{ company.tva_intracom || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">RCS</span>
+              <span class="info-value">{{ company.rcs || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Ville RCS</span>
+              <span class="info-value">{{ company.rcs_city || '-' }}</span>
+            </div>
+            <div class="info-item" *ngIf="company.rm">
+              <span class="info-label">Répertoire des Métiers (RM)</span>
+              <span class="info-value">{{ company.rm }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-section">
+          <h3 class="section-title">Coordonnées</h3>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-label">Adresse</span>
+              <span class="info-value">{{ getFullAddress() }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Email</span>
+              <span class="info-value">{{ company.email || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Téléphone</span>
+              <span class="info-value">{{ company.phone_number || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Pays</span>
+              <span class="info-value">{{ company.country || '-' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-section">
+          <h3 class="section-title">Activité</h3>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-label">Catégorie d'activité</span>
+              <span class="info-value">{{ getActivityCategoryLabel(company.activity_category) }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Statut</span>
+              <span class="info-value">
+                <span class="status-badge" [attr.data-status]="company.status">
+                  {{ getStatusLabel(company.status) }}
+                </span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-section">
+          <h3 class="section-title">Informations système</h3>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-label">Créée le</span>
+              <span class="info-value">{{ formatDate(company.created_at) }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Dernière modification</span>
+              <span class="info-value">{{ formatDate(company.updated_at) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Onglet Collaborateurs -->
+      <div *ngIf="activeTab === 'collaborators'" class="tab-panel">
+        <!-- Message pour les non-admins -->
+        <div *ngIf="!isAdmin" class="access-denied">
+          <i class="pi pi-lock"></i>
+          <h3>Accès restreint</h3>
+          <p>Vous devez être administrateur pour accéder à cette section.</p>
+        </div>
+
+        <!-- Contenu pour les admins -->
+        <div *ngIf="isAdmin">
+          <!-- Chargement des collaborateurs -->
+          <div *ngIf="isLoadingCollaborators" class="loading-state-small">
+            <i class="pi pi-spin pi-spinner"></i>
+            <p>Chargement des collaborateurs...</p>
+          </div>
+
+          <!-- Liste des collaborateurs -->
+          <div *ngIf="!isLoadingCollaborators && collaborators.length > 0">
+            <div class="collaborators-header">
+              <h3>Liste des collaborateurs ({{ collaborators.length }})</h3>
+            </div>
+            
+            <div class="collaborators-list">
+              <div class="collaborator-card" *ngFor="let collab of collaborators">
+                <div class="collaborator-avatar">
+                  <i class="pi pi-user"></i>
+                </div>
+                <div class="collaborator-info">
+                  <div class="collaborator-name">
+                    {{ getCollaboratorName(collab) }}
+                  </div>
+                  <div class="collaborator-email">{{ collab.email }}</div>
+                  <div class="collaborator-date">
+                    Membre depuis {{ formatDate(collab.createdAt) }}
+                  </div>
+                </div>
+                <span class="role-badge" [attr.data-role]="collab.role">
+                  {{ getRoleLabel(collab.role) }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Aucun collaborateur -->
+          <div *ngIf="!isLoadingCollaborators && collaborators.length === 0" class="empty-state">
+            <i class="pi pi-users"></i>
+            <p>Aucun collaborateur pour le moment</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

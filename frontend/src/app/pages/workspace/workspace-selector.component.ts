@@ -422,42 +422,69 @@ export class WorkspaceSelectorComponent implements OnInit {
   }
 
   selectCompany(company: Company): void {
-    // Vérifier le statut de l'entreprise
-    if (company.status === 'onboarding_pending') {
-      // Si l'utilisateur est admin, rediriger vers l'onboarding
-      if (company.role === 'admin') {
-        this.companyService.setCurrentCompany(company);
-        this.messageService.add({
-          severity: 'info',
-          summary: 'Onboarding requis',
-          detail: 'Veuillez compléter les informations de votre entreprise',
-          life: 3000
-        });
-        this.router.navigate(['/onboarding']);
-      } else {
-        // Si l'utilisateur n'est pas admin, afficher la page de blocage
-        this.companyService.setCurrentCompany(company);
-        this.router.navigate(['/onboarding/blocked']);
-      }
-    } else if (company.status === 'active') {
-      // Entreprise active, rediriger vers le dashboard
-      this.companyService.setCurrentCompany(company);
+    const currentUser = this.authService.getCurrentUser();
+    
+    if (!currentUser || !currentUser.id) {
       this.messageService.add({
-        severity: 'success',
-        summary: 'Espace de travail sélectionné',
-        detail: `Bienvenue dans ${company.name}`,
-        life: 3000
-      });
-      this.router.navigate(['/dashboard']);
-    } else {
-      // Statut suspendu ou inactif
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Entreprise non disponible',
-        detail: 'Cette entreprise n\'est pas accessible actuellement',
+        severity: 'error',
+        summary: 'Erreur',
+        detail: 'Utilisateur non connecté',
         life: 4000
       });
+      return;
     }
+
+    // Mettre à jour le rôle de l'utilxisateur dans le localStorage
+    this.authService.updateUserRoleInCurrentCompany(company.id as number, currentUser.id as number).subscribe({
+      next: () => {
+        // Vérifier le statut de l'entreprise
+        if (company.status === 'onboarding_pending') {
+          // Si l'utilisateur est admin, rediriger vers l'onboarding
+          if (company.role === 'admin') {
+            this.companyService.setCurrentCompany(company);
+            this.messageService.add({
+              severity: 'info',
+              summary: 'Onboarding requis',
+              detail: 'Veuillez compléter les informations de votre entreprise',
+              life: 3000
+            });
+            this.router.navigate(['/onboarding']);
+          } else {
+            // Si l'utilisateur n'est pas admin, afficher la page de blocage
+            this.companyService.setCurrentCompany(company);
+            this.router.navigate(['/onboarding/blocked']);
+          }
+        } else if (company.status === 'active') {
+          // Entreprise active, rediriger vers le dashboard
+          this.companyService.setCurrentCompany(company);
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Espace de travail sélectionné',
+            detail: `Bienvenue dans ${company.name}`,
+            life: 3000
+          });
+          this.router.navigate(['/dashboard']);
+        } else {
+          // Statut suspendu ou inactif
+          this.messageService.add({
+            severity: 'warn',
+            summary: 'Entreprise non disponible',
+            detail: 'Cette entreprise n\'est pas accessible actuellement',
+            life: 4000
+          });
+        }
+      },
+      error: (error) => {
+        console.error('Erreur lors de la mise à jour du rôle:', error);
+        // Continuer quand même avec le flux normal
+        this.companyService.setCurrentCompany(company);
+        if (company.status === 'active') {
+          this.router.navigate(['/dashboard']);
+        } else if (company.status === 'onboarding_pending') {
+          this.router.navigate(['/onboarding']);
+        }
+      }
+    });
   }
 
   getRoleLabel(role?: string): string {

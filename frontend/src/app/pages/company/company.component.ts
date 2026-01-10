@@ -1,12 +1,17 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { CompanyService } from '../../services/company.service';
+import { CompanyUserService, CompanyUser } from '../../services/company-user.service';
+import { AuthService } from '../../services/auth.service';
 import { Company } from '../../models/company.model';
-import { EditCompanyDialogComponent } from './components/edit-company-dialog/edit-company-dialog.component';
+import { ErrorStateComponent } from '../../components/error-state/error-state.component';
+import { Subject, takeUntil, of, forkJoin } from 'rxjs';
+import { catchError, finalize } from 'rxjs/operators';
 
 @Component({
   selector: 'app-company',
@@ -15,322 +20,236 @@ import { EditCompanyDialogComponent } from './components/edit-company-dialog/edi
     CommonModule, 
     ButtonModule, 
     ToastModule,
-    EditCompanyDialogComponent
+    ErrorStateComponent
   ],
   providers: [MessageService],
-  template: `
-    <p-toast></p-toast>
-    <div class="company-page">
-      <div class="page-header">
-        <div>
-          <h1 class="page-title">Entreprise</h1>
-          <p class="page-subtitle">Informations de votre entreprise</p>
-        </div>
-        <button 
-          *ngIf="isAdmin" 
-          pButton 
-          label="Modifier" 
-          icon="pi pi-pencil" 
-          class="p-button-outlined"
-          (click)="editDialogVisible = true">
-        </button>
-      </div>
-
-      <div class="info-card" *ngIf="company">
-        <div class="info-header">
-          <div class="company-avatar" *ngIf="company.logo_url" [style.background-image]="'url(' + company.logo_url + ')'">
-          </div>
-          <div class="company-avatar" *ngIf="!company.logo_url">
-            <i class="pi pi-building"></i>
-          </div>
-          <div class="company-main-info">
-            <h2>{{ company.name }}</h2>
-            <p>{{ company.legal_form || 'Forme juridique non renseignée' }}</p>
-          </div>
-        </div>
-
-        <div class="info-section">
-          <h3 class="section-title">Informations légales</h3>
-          <div class="info-grid">
-            <div class="info-item">
-              <span class="info-label">SIRET</span>
-              <span class="info-value">{{ company.siret || '-' }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">N° TVA Intracommunautaire</span>
-              <span class="info-value">{{ company.tva_intracom || '-' }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">RCS</span>
-              <span class="info-value">{{ company.rcs || '-' }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">Ville RCS</span>
-              <span class="info-value">{{ company.rcs_city || '-' }}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="info-section">
-          <h3 class="section-title">Coordonnées</h3>
-          <div class="info-grid">
-            <div class="info-item">
-              <span class="info-label">Adresse</span>
-              <span class="info-value">{{ getFullAddress() }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">Email</span>
-              <span class="info-value">{{ company.email || '-' }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">Téléphone</span>
-              <span class="info-value">{{ company.phone_number || '-' }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">Pays</span>
-              <span class="info-value">{{ company.country || '-' }}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="info-section" *ngIf="company.activity_category">
-          <h3 class="section-title">Activité</h3>
-          <div class="info-grid">
-            <div class="info-item">
-              <span class="info-label">Catégorie d'activité</span>
-              <span class="info-value">{{ company.activity_category }}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="info-card" *ngIf="!company && !isLoading">
-        <div class="empty-state">
-          <i class="pi pi-building"></i>
-          <h3>Aucune entreprise trouvée</h3>
-          <p>Les informations de l'entreprise n'ont pas pu être chargées.</p>
-        </div>
-      </div>
-
-      <div class="info-card" *ngIf="isLoading">
-        <div class="loading-state">
-          <i class="pi pi-spin pi-spinner"></i>
-          <p>Chargement des informations...</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Dialog de modification de l'entreprise -->
-    <app-edit-company-dialog
-      [(visible)]="editDialogVisible"
-      [company]="company"
-      [isSaving]="isSaving"
-      (save)="onSaveCompany($event)">
-    </app-edit-company-dialog>
-  `,
-  styles: [`
-    .company-page {
-      animation: fadeIn 0.3s ease;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .page-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 32px;
-    }
-
-    .page-title {
-      font-size: 1.75rem;
-      font-weight: 600;
-      color: var(--gray-800);
-      margin: 0 0 4px 0;
-    }
-
-    .page-subtitle {
-      font-size: 0.9375rem;
-      color: var(--gray-500);
-      margin: 0;
-    }
-
-    .info-card {
-      background: #ffffff;
-      border-radius: 12px;
-      border: 1px solid var(--gray-200);
-      padding: 32px;
-    }
-
-    .info-header {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      margin-bottom: 32px;
-      padding-bottom: 24px;
-      border-bottom: 1px solid var(--gray-100);
-    }
-
-    .company-avatar {
-      width: 72px;
-      height: 72px;
-      border-radius: 16px;
-      background-color: var(--primary-100);
-      background-size: cover;
-      background-position: center;
-      color: var(--primary-600);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.75rem;
-    }
-
-    .company-main-info h2 {
-      font-size: 1.25rem;
-      font-weight: 600;
-      color: var(--gray-800);
-      margin: 0 0 4px 0;
-    }
-
-    .company-main-info p {
-      color: var(--gray-500);
-      margin: 0;
-      font-size: 0.875rem;
-    }
-
-    .info-section {
-      margin-bottom: 28px;
-    }
-
-    .info-section:last-child {
-      margin-bottom: 0;
-    }
-
-    .section-title {
-      font-size: 0.875rem;
-      font-weight: 600;
-      color: var(--gray-700);
-      margin: 0 0 16px 0;
-    }
-
-    .info-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 24px;
-    }
-
-    .info-item {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .info-label {
-      font-size: 0.75rem;
-      font-weight: 500;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--gray-500);
-    }
-
-    .info-value {
-      font-size: 0.9375rem;
-      color: var(--gray-800);
-    }
-
-    .empty-state,
-    .loading-state {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 48px 24px;
-      text-align: center;
-    }
-
-    .empty-state i,
-    .loading-state i {
-      font-size: 3rem;
-      color: var(--gray-400);
-      margin-bottom: 16px;
-    }
-
-    .empty-state h3 {
-      font-size: 1.125rem;
-      font-weight: 600;
-      color: var(--gray-800);
-      margin: 0 0 8px 0;
-    }
-
-    .empty-state p,
-    .loading-state p {
-      color: var(--gray-500);
-      margin: 0;
-    }
-  `]
+  templateUrl: './company.component.html',
+  styleUrls: ['./company.component.css']
 })
-export class CompanyComponent implements OnInit {
+export class CompanyComponent implements OnInit, OnDestroy {
   company: Company | null = null;
+  collaborators: CompanyUser[] = [];
   isLoading = false;
+  isLoadingCollaborators = false;
+  hasError = false;
+  errorTitle = 'Une erreur est survenue';
+  errorMessage = 'Impossible de charger les informations de l\'entreprise.';
   isAdmin = false;
-  editDialogVisible = false;
-  isSaving = false;
+  currentUserId: number | null = null;
+  activeTab: 'info' | 'collaborators' = 'info';
 
   private companyService = inject(CompanyService);
+  private companyUserService = inject(CompanyUserService);
+  private authService = inject(AuthService);
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private messageService = inject(MessageService);
+  private cdr = inject(ChangeDetectorRef);
+  private destroy$ = new Subject<void>();
 
   ngOnInit(): void {
-    this.route.params.subscribe(params => {
-      const companyId = params['id'];
-      if (companyId) {
-        this.loadCompany(+companyId);
-      }
-    });
+    const currentUser = this.authService.getCurrentUser();
+    if (currentUser) {
+      this.currentUserId = currentUser.id;
+    }
+
+    this.route.params
+      .pipe(
+        takeUntil(this.destroy$)
+      )
+      .subscribe(params => {
+        const companyId = params['id'];
+        if (companyId) {
+          this.loadCompany(+companyId);
+        }
+      });
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   private loadCompany(id: number): void {
-    this.isLoading = true;
-    this.companyService.getCompanyById(id).subscribe({
-      next: (company) => {
-        this.company = company;
-        this.isLoading = false;
-        
-        // Vérifier si l'utilisateur est admin de cette entreprise
-        if (company) {
-          this.checkAdminRole(company);
-        }
-      },
-      error: (error) => {
-        console.error('Erreur lors du chargement de l\'entreprise:', error);
-        this.isLoading = false;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Erreur',
-          detail: 'Impossible de charger les informations de l\'entreprise'
-        });
+    const cachedCompany = this.getCachedCompany(id);
+    const cachedRole = this.getCachedUserRole(id);
+    
+    if (cachedCompany && cachedRole !== null) {
+      this.company = cachedCompany;
+      this.isAdmin = cachedRole === 'admin';
+      this.hasError = false;
+      this.isLoading = false;
+      this.cdr.detectChanges();
+      
+      if (this.isAdmin) {
+        this.loadCollaborators(id);
       }
-    });
-  }
+      return;
+    }
+    
+    this.isLoading = true;
+    this.hasError = false;
+    this.company = null;
+    this.errorTitle = 'Une erreur est survenue';
+    this.errorMessage = 'Impossible de charger les informations de l\'entreprise.';
+    
+    // Faire les requêtes HTTP nécessaires
+    const company$ = cachedCompany 
+      ? of(cachedCompany) 
+      : this.companyService.getCompanyById(id);
+      
+    const role$ = cachedRole !== null
+      ? of({ role: cachedRole })
+      : (this.currentUserId 
+        ? this.companyUserService.getUserRoleInCompany(id, this.currentUserId)
+        : of({ role: null }));
 
-  private checkAdminRole(company: Company): void {
-    // Si le rôle est déjà présent dans l'objet company (venant de getMyCompanies)
-    if (company.role) {
-      this.isAdmin = company.role === 'admin';
-    } else {
-      // Sinon, vérifier via les companies admin de l'utilisateur
-      this.companyService.getAdminCompanies().subscribe({
-        next: (adminCompanies) => {
-          this.isAdmin = adminCompanies.some(c => c.id === company.id);
-        },
-        error: (error) => {
-          console.error('Erreur lors de la vérification du rôle admin:', error);
-          this.isAdmin = false;
+    forkJoin({
+      company: company$,
+      roleResponse: role$
+    })
+      .pipe(
+        takeUntil(this.destroy$),
+        catchError((error: HttpErrorResponse) => {
+          console.error('Erreur lors du chargement de l\'entreprise:', error);
+          
+          // Gérer les différents codes de statut HTTP
+          if (error.status === 400) {
+            this.errorTitle = 'Requête invalide';
+            this.errorMessage = 'Les informations fournies sont incorrectes. Veuillez vérifier l\'ID de l\'entreprise.';
+          } else if (error.status === 404) {
+            this.errorTitle = 'Entreprise introuvable';
+            this.errorMessage = 'L\'entreprise demandée n\'existe pas ou n\'est plus disponible.';
+          } else if (error.status === 403) {
+            this.errorTitle = 'Accès refusé';
+            this.errorMessage = 'Vous n\'avez pas les permissions nécessaires pour accéder à cette entreprise.';
+          } else if (error.status >= 500) {
+            this.errorTitle = 'Erreur serveur';
+            this.errorMessage = 'Une erreur est survenue côté serveur. Veuillez réessayer plus tard.';
+          } else {
+            this.errorTitle = 'Erreur de chargement';
+            this.errorMessage = 'Impossible de charger les informations de l\'entreprise. Veuillez réessayer.';
+          }
+          
+          this.hasError = true;
+          
+          return of(null);
+        }),
+        finalize(() => {
+          // Garantit que isLoading est mis à false dans tous les cas
+          // (succès, erreur, ou annulation via takeUntil)
+          this.isLoading = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (result) => {
+          if (result) {
+            // Succès : réponse 200
+            this.company = result.company;
+            this.isAdmin = result.roleResponse.role === 'admin';
+            this.hasError = false;
+
+            // Si l'utilisateur est admin, charger les collaborateurs
+            if (this.isAdmin) {
+              this.loadCollaborators(id);
+            }
+          }
+          this.cdr.detectChanges();
         }
       });
+  }
+
+  private getCachedCompany(id: number): Company | null {
+    try {
+      const currentCompanyStr = localStorage.getItem('currentCompany');
+      if (currentCompanyStr) {
+        const currentCompany = JSON.parse(currentCompanyStr);
+        // Vérifier que l'ID correspond
+        if (currentCompany && currentCompany.id === id) {
+          return currentCompany as Company;
+        }
+      }
+    } catch (error) {
+      console.error('Erreur lors de la récupération de currentCompany du localStorage:', error);
+    }
+    return null;
+  }
+
+  private getCachedUserRole(companyId: number): string | null {
+    try {
+      const currentCompanyStr = localStorage.getItem('currentCompany');
+      if (currentCompanyStr) {
+        const currentCompany = JSON.parse(currentCompanyStr);
+        // Vérifier que l'ID correspond et que le rôle existe
+        if (currentCompany && currentCompany.id === companyId && currentCompany.role) {
+          return currentCompany.role;
+        }
+      }
+    } catch (error) {
+      console.error('Erreur lors de la récupération du rôle du localStorage:', error);
+    }
+    return null;
+  }
+
+  private loadCollaborators(companyId: number): void {
+    // Vérifier d'abord si les collaborateurs sont en cache
+    const cachedCollaborators = this.getCachedCollaborators(companyId);
+    if (cachedCollaborators !== null) {
+      this.collaborators = cachedCollaborators;
+      this.isLoadingCollaborators = false;
+      return;
+    }
+
+    // Seulement si on doit faire une requête HTTP, afficher le loader
+    this.isLoadingCollaborators = true;
+    this.collaborators = [];
+    
+    this.companyUserService.getCompanyUsers(companyId)
+      .pipe(
+        takeUntil(this.destroy$),
+        catchError((error) => {
+          console.error('Erreur lors du chargement des collaborateurs:', error);
+          return of([]);
+        })
+      )
+      .subscribe({
+        next: (collaborators) => {
+          this.collaborators = collaborators;
+          this.isLoadingCollaborators = false;
+          // Mettre en cache les collaborateurs pour les prochains chargements
+          this.cacheCollaborators(companyId, collaborators);
+        }
+      });
+  }
+
+  private getCachedCollaborators(companyId: number): CompanyUser[] | null {
+    try {
+      const cacheKey = `company_${companyId}_collaborators`;
+      const cachedStr = localStorage.getItem(cacheKey);
+      if (cachedStr) {
+        const cached = JSON.parse(cachedStr);
+        // Vérifier si le cache n'est pas trop ancien (par exemple, moins de 5 minutes)
+        if (cached.timestamp && (Date.now() - cached.timestamp) < 5 * 60 * 1000) {
+          return cached.data as CompanyUser[];
+        }
+      }
+    } catch (error) {
+      console.error('Erreur lors de la récupération des collaborateurs du cache:', error);
+    }
+    return null;
+  }
+
+  private cacheCollaborators(companyId: number, collaborators: CompanyUser[]): void {
+    try {
+      const cacheKey = `company_${companyId}_collaborators`;
+      const cacheData = {
+        data: collaborators,
+        timestamp: Date.now()
+      };
+      localStorage.setItem(cacheKey, JSON.stringify(cacheData));
+    } catch (error) {
+      console.error('Erreur lors de la mise en cache des collaborateurs:', error);
     }
   }
 
@@ -347,31 +266,83 @@ export class CompanyComponent implements OnInit {
     return parts.length > 0 ? parts.join(' ') : '-';
   }
 
-  onSaveCompany(companyData: Partial<Company>): void {
-    if (!this.company?.id) return;
-    
-    this.isSaving = true;
-    this.companyService.updateCompanyById(this.company.id, companyData).subscribe({
-      next: (updatedCompany) => {
-        this.company = updatedCompany;
-        this.isSaving = false;
-        this.editDialogVisible = false;
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Succès',
-          detail: 'Les informations de l\'entreprise ont été mises à jour'
-        });
-      },
-      error: (error) => {
-        console.error('Erreur lors de la mise à jour de l\'entreprise:', error);
-        this.isSaving = false;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Erreur',
-          detail: 'Impossible de mettre à jour les informations de l\'entreprise'
-        });
-      }
+  onEdit(): void {
+    if (this.company?.id && this.isAdmin) {
+      this.router.navigate(['/company', this.company.id, 'edit']);
+    }
+  }
+
+  getCollaboratorName(collab: CompanyUser): string {
+    if (collab.firstName && collab.lastName) {
+      return `${collab.firstName} ${collab.lastName}`;
+    }
+    if (collab.firstName) {
+      return collab.firstName;
+    }
+    if (collab.lastName) {
+      return collab.lastName;
+    }
+    return collab.email.split('@')[0];
+  }
+
+  getRoleLabel(role: string): string {
+    const labels: { [key: string]: string } = {
+      'admin': 'Administrateur',
+      'member': 'Membre',
+      'viewer': 'Lecteur'
+    };
+    return labels[role] || role;
+  }
+
+  formatDate(dateString: string | Date | undefined | null): string {
+    if (!dateString) return '-';
+    const date = dateString instanceof Date ? dateString : new Date(dateString);
+    if (isNaN(date.getTime())) return '-';
+    return date.toLocaleDateString('fr-FR', { 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric' 
     });
   }
-}
 
+  formatCapital(capital: number | null | undefined): string {
+    if (!capital && capital !== 0) return '-';
+    return new Intl.NumberFormat('fr-FR', {
+      style: 'currency',
+      currency: 'EUR',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(capital);
+  }
+
+  getStatusLabel(status: string | undefined): string {
+    if (!status) return '-';
+    const labels: { [key: string]: string } = {
+      'onboarding_pending': 'Configuration en cours',
+      'active': 'Active',
+      'suspended': 'Suspendue',
+      'closed': 'Fermée'
+    };
+    return labels[status] || status;
+  }
+
+  getActivityCategoryLabel(category: string | null | undefined): string {
+    if (!category) return '-';
+    
+    const labels: { [key: string]: string } = {
+      'conseil-services': 'Conseil et prestations de services',
+      'informatique': 'Informatique et développement',
+      'commerce': 'Commerce et vente',
+      'artisanat': 'Artisanat',
+      'batiment': 'Bâtiment et travaux',
+      'sante': 'Santé et bien-être',
+      'formation': 'Formation et éducation',
+      'communication': 'Communication et marketing',
+      'transport': 'Transport et logistique',
+      'restauration': 'Restauration et hôtellerie',
+      'immobilier': 'Immobilier',
+      'autre': 'Autre'
+    };
+    return labels[category] || category;
+  }
+}

@@ -182,14 +182,10 @@ export class CompanyService {
   /**
    * Récupère une entreprise par son ID
    * @param id - L'ID de l'entreprise
-   * @returns Observable<Company | null> - L'entreprise ou null si non trouvée
+   * @returns Observable<Company> - L'entreprise
+   * @throws HttpErrorResponse - Si l'entreprise n'est pas trouvée ou en cas d'erreur
    */
-  getCompanyById(id: number): Observable<Company | null> {
-    return this.http.get<Company>(`${this.API_URL}/${id}`).pipe(
-      catchError((error) => {
-        console.error('Erreur lors de la récupération de l\'entreprise:', error);
-        return of(null);
-      })
-    );
+  getCompanyById(id: number): Observable<Company> {
+    return this.http.get<Company>(`${this.API_URL}/${id}`);
   }
 }
