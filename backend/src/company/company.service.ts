@@ -46,14 +46,10 @@ export class CompanyService {
   async update(id: number, updateCompanyDto: UpdateCompanyDto): Promise<Company> {
       const company = await this.findOne(id);
 
-      if(updateCompanyDto.siret) {
-        const existing = await this.companyRepository.findOne({ where: { siret: updateCompanyDto.siret } });
-        if(existing) {
-          throw new CompanyAlreadyExistsException(updateCompanyDto.siret);
-        }
-      }
+      // Exclure le SIRET de la mise à jour - il ne peut pas être modifié
+      const { siret, ...updateData } = updateCompanyDto;
 
-      Object.assign(company, updateCompanyDto);
+      Object.assign(company, updateData);
 
       return await this.companyRepository.save(company);
   }

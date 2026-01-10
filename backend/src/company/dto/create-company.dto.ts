@@ -50,8 +50,9 @@ export class CreateCompanyDto {
   @IsOptional()
   capital?: number;
 
+  @IsOptional()
   @IsString()
-  rcs_city: string;
+  rcs_city?: string;
 
   @IsOptional()
   @IsString()

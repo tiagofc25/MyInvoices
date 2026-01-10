@@ -24,6 +24,14 @@ export class UsersService {
     return user ?? undefined;
   }
 
+  async findByIdWithProfile(id: number): Promise<User | undefined> {
+    const user = await this.usersRepository.findOne({
+      where: { id },
+      relations: ['profile'],
+    });
+    return user ?? undefined;
+  }
+
   async create(userDto: SignUpDto): Promise<User> {
     const newUser = this.usersRepository.create(userDto);
     const savedUser = await this.usersRepository.save(newUser);
