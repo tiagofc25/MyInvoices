@@ -4,6 +4,7 @@ import { UpdateClientDto } from './dto/update-client.dto';
 import { Repository } from 'typeorm';
 import { Client } from './entities/client.entity';
 import { InjectRepository } from '@nestjs/typeorm';
+import { Invoice } from 'src/invoice/entities/invoice.entity';
 import {
   ClientAlreadyExistException,
   ClientNotFoundExcepetion,
@@ -16,6 +17,8 @@ export class ClientService {
   constructor(
     @InjectRepository(Client)
     private clientRepository: Repository<Client>,
+    @InjectRepository(Invoice)
+    private invoiceRepository: Repository<Invoice>,
   ) {}
 
   async create(
@@ -95,6 +98,68 @@ export class ClientService {
     } catch (error) {
       throw new ClientUpdateFailedException(client_id);
     }
+  }
+
+  async archive(company_id: number, client_id: number): Promise<Client> {
+    const client = await this.findOne(company_id, client_id);
+    client.archived = true;
+    return await this.clientRepository.save(client);
+  }
+
+  async findInvoices(
+    company_id: number,
+    client_id: number,
+  ): Promise<Invoice[]> {
+    await this.findOne(company_id, client_id);
+
+    return await this.invoiceRepository.find({
+      where: {
+        client_id: client_id,
+        company_id: company_id,
+      },
+      order: {
+        created_at: 'DESC',
+      },
+    });
+  }
+
+  async getBalance(
+    company_id: number,
+    client_id: number,
+  ): Promise<{ total_due: number; total_paid: number; balance: number }> {
+    await this.findOne(company_id, client_id);
+
+    const invoices = await this.invoiceRepository.find({
+      where: {
+        client_id: client_id,
+        company_id: company_id,
+      },
+    });
+
+    let total_due = 0;
+    let total_paid = 0;
+
+    for (const invoice of invoices) {
+      const amount = Number(invoice.total_ttc) || 0;
+
+      if (invoice.status === 'cancelled') {
+        continue;
+      }
+
+      total_due += amount;
+
+      if (invoice.status === 'paid') {
+        total_paid += amount;
+      }
+    }
+
+    const balance = total_due - total_paid;
+
+    return {
+      total_due,
+      total_paid,
+      balance,
+    };
   }
 
   async remove(company_id: number, client_id: number): Promise<void> {
