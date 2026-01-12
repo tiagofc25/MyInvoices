@@ -11,12 +11,25 @@ import {
 } from './exceptions/company.exceptions';
 import { LegalForm, CreateCompanyDto } from './dto/create-company.dto';
 import { AppEntities } from '../../src/entities';
+import { S3Service } from '../s3/s3.service';
 
 describe('CompanyService (MariaDB Integration)', () => {
   let service: CompanyService;
   let repository: Repository<Company>;
   let dataSource: DataSource;
   let app: TestingModule;
+  let s3Service: S3Service;
+
+  const mockS3Service = {
+    uploadFile: jest.fn(),
+    uploadCompanyLogo: jest.fn().mockResolvedValue('https://example.com/logo-uploaded.jpg'),
+    uploadProfilePhoto: jest.fn(),
+    getFile: jest.fn(),
+    deleteFile: jest.fn(),
+    fileExists: jest.fn(),
+    getSignedUrl: jest.fn(),
+    extractKeyFromUrl: jest.fn(),
+  };
 
   beforeAll(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -33,19 +46,27 @@ describe('CompanyService (MariaDB Integration)', () => {
         }),
         TypeOrmModule.forFeature([Company]),
       ],
-      providers: [CompanyService],
+      providers: [
+        CompanyService,
+        {
+          provide: S3Service,
+          useValue: mockS3Service,
+        },
+      ],
     }).compile();
 
     app = module;
     service = module.get<CompanyService>(CompanyService);
     repository = module.get<Repository<Company>>(getRepositoryToken(Company));
     dataSource = module.get<DataSource>(DataSource);
+    s3Service = module.get<S3Service>(S3Service);
   });
 
   beforeEach(async () => {
     await repository.query('SET FOREIGN_KEY_CHECKS=0;');
     await repository.clear();
     await repository.query('SET FOREIGN_KEY_CHECKS=1;');
+    jest.clearAllMocks();
   });
 
   afterAll(async () => {
@@ -130,5 +151,40 @@ describe('CompanyService (MariaDB Integration)', () => {
     await expect(service.findOne(created.id)).rejects.toThrow(
       CompanyNotFoundException,
     );
+  });
+
+  it('should update a company with logo file upload', async () => {
+    const created = await service.create(
+      createCompanyDto({ siret: '44444444444444' }),
+    );
+
+    // Créer un faux fichier image
+    const fakeFile = {
+      buffer: Buffer.from('fake-image-data-for-logo'),
+      mimetype: 'image/png',
+      originalname: 'company-logo.png',
+    };
+
+    const updated = await service.update(created.id, { name: 'Updated With Logo' }, fakeFile);
+    
+    expect(updated.name).toBe('Updated With Logo');
+    expect(mockS3Service.uploadCompanyLogo).toHaveBeenCalledWith(
+      created.id,
+      fakeFile.buffer,
+      fakeFile.mimetype,
+      fakeFile.originalname,
+    );
+    expect(updated.logo_url).toBe('https://example.com/logo-uploaded.jpg');
+  });
+
+  it('should update a company without logo file upload', async () => {
+    const created = await service.create(
+      createCompanyDto({ siret: '55555555555555' }),
+    );
+
+    const updated = await service.update(created.id, { name: 'Updated Without Logo' });
+    
+    expect(updated.name).toBe('Updated Without Logo');
+    expect(mockS3Service.uploadCompanyLogo).not.toHaveBeenCalled();
   });
 });
