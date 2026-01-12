@@ -6,6 +6,7 @@ import { OnboardingService } from './onboarding.service';
 import { Company } from 'src/company/entities/company.entity';
 import { User } from 'src/users/users.entity';
 import { CompanyUser } from 'src/company-user/entities/company-user.entity';
+import { Profile } from 'src/profile/entities/profile.entity';
 
 /**
  * Module d'onboarding
@@ -24,7 +25,7 @@ import { CompanyUser } from 'src/company-user/entities/company-user.entity';
 @Module({
   imports: [
     // Injection des repositories nécessaires
-    TypeOrmModule.forFeature([Company, User, CompanyUser]),
+    TypeOrmModule.forFeature([Company, User, CompanyUser, Profile]),
   ],
   controllers: [OnboardingController],
   providers: [OnboardingService],

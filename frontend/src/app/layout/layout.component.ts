@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -589,6 +589,9 @@ export class LayoutComponent implements OnInit {
   companies: Company[] = [];
   currentCompany: Company | null = null;
 
+  private companyService = inject(CompanyService);
+  private router = inject(Router);
+
   menuSections: MenuSection[] = [
     {
       title: 'Fonctionnalités',
@@ -607,8 +610,6 @@ export class LayoutComponent implements OnInit {
     }
   ];
 
-  constructor(private router: Router, private companyService: CompanyService) {}
-
   ngOnInit(): void {
     this.currentCompany = this.companyService.getCurrentCompanyFromStorage();
     this.loadCompanies();
@@ -618,17 +619,14 @@ export class LayoutComponent implements OnInit {
     this.companyService.getMyCompanies().subscribe({
       next: (companies) => {
         this.companies = companies;
-        
         // Si une company est déjà sélectionnée, vérifier qu'elle existe toujours dans la liste
         if (this.currentCompany) {
           const existingCompany = companies.find(c => c.id === this.currentCompany?.id);
           if (!existingCompany && companies.length > 0) {
-            // La company sélectionnée n'existe plus, sélectionner la première
             this.currentCompany = companies[0];
             this.companyService.setCurrentCompany(companies[0]);
           }
         } else if (companies.length > 0) {
-          // Aucune company sélectionnée, sélectionner la première
           this.currentCompany = companies[0];
           this.companyService.setCurrentCompany(companies[0]);
         }
@@ -642,9 +640,7 @@ export class LayoutComponent implements OnInit {
   toggleWorkspaceMenu(event: Event): void {
     event.stopPropagation();
     this.workspaceMenuOpen = !this.workspaceMenuOpen;
-    
     if (this.workspaceMenuOpen) {
-      // Fermer le menu quand on clique ailleurs
       setTimeout(() => {
         document.addEventListener('click', this.closeWorkspaceMenu.bind(this), { once: true });
       });
@@ -656,17 +652,13 @@ export class LayoutComponent implements OnInit {
   }
 
   selectWorkspace(company: Company): void {
-    // Ne rien faire si c'est déjà le workspace actuel
     if (this.currentCompany?.id === company.id) {
       this.workspaceMenuOpen = false;
       return;
     }
-    
     this.currentCompany = company;
     this.companyService.setCurrentCompany(company);
     this.workspaceMenuOpen = false;
-    
-    // Recharger la page pour appliquer le nouveau workspace
     window.location.reload();
   }
 
