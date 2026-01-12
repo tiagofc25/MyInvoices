@@ -46,10 +46,8 @@ export class CompanyService {
   async update(id: number, updateCompanyDto: UpdateCompanyDto): Promise<Company> {
       const company = await this.findOne(id);
 
-      // Exclure le SIRET de la mise à jour - il ne peut pas être modifié
-      const { siret, ...updateData } = updateCompanyDto;
-
-      Object.assign(company, updateData);
+      // Le SIRET est déjà omis du DTO UpdateCompanyDto
+      Object.assign(company, updateCompanyDto);
 
       return await this.companyRepository.save(company);
   }
