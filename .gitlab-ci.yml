@@ -138,15 +138,12 @@ migrate-job:
       when: manual
   image: alpine:latest
   variables:
-    VPS_USER: myinvoice
-    VPS_IP: prof.glassworks-playground.fr
-    DB_HOST: dbms
     DB_NETWORK: api-network
     LATEST_TAG: $CI_REGISTRY_IMAGE/api-prod:latest
   script:
     - chmod og= $SSH_PRIVATE_KEY
     - apk update && apk add openssh-client
-    - ssh -i $SSH_PRIVATE_KEY -o StrictHostKeyChecking=no $VPS_USER@$VPS_IP "docker run --rm --pull=always --network $DB_NETWORK -e DB_HOST=$DB_HOST -e DB_ADMIN_USER=$DB_ADMIN_USER -e DB_ADMIN_PASSWORD=$DB_ADMIN_PASSWORD $LATEST_TAG npm run migrate:prod"
+    - ssh -i $SSH_PRIVATE_KEY -o StrictHostKeyChecking=no $VPS_USER@$VPS_IP "docker run --rm --pull=always --network $DB_NETWORK -e DB_HOST=$DB_HOST -e DB_USER=$DB_USER -e DB_PASSWORD=$DB_ADMIN_PASSWORD -e DB_NAME=$DB_NAME $LATEST_TAG npm run migrate:prod"
 
 deploy-job-api:
   stage: deploy
