@@ -4,9 +4,11 @@ import { RouterModule, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { RippleModule } from 'primeng/ripple';
 import { TooltipModule } from 'primeng/tooltip';
+import { MenuModule } from 'primeng/menu';
 import { CompanyService } from '../services/company.service';
+import { Company } from '../models/company.model';
 
-interface MenuItem {
+interface NavMenuItem {
   label: string;
   route: string;
   icon: string;
@@ -14,7 +16,7 @@ interface MenuItem {
 
 interface MenuSection {
   title: string;
-  items: MenuItem[];
+  items: NavMenuItem[];
 }
 
 @Component({
@@ -25,7 +27,8 @@ interface MenuSection {
     RouterModule,
     ButtonModule,
     RippleModule,
-    TooltipModule
+    TooltipModule,
+    MenuModule
   ],
   template: `
     <div class="layout-wrapper">
@@ -66,6 +69,46 @@ interface MenuSection {
             class="p-button-text p-button-rounded close-btn"
             (click)="closeSidebar()"
           ></button>
+        </div>
+
+        <!-- Workspace Selector -->
+        <div class="workspace-selector" *ngIf="currentCompany">
+          <button 
+            class="workspace-btn"
+            (click)="toggleWorkspaceMenu($event)"
+            pRipple
+          >
+            <div class="workspace-icon">
+              <i class="pi pi-building"></i>
+            </div>
+            <div class="workspace-info">
+              <span class="workspace-name">{{ currentCompany.name }}</span>
+              <span class="workspace-label">Workspace</span>
+            </div>
+            <i class="pi pi-chevron-down workspace-chevron" [class.rotated]="workspaceMenuOpen"></i>
+          </button>
+          
+          <!-- Workspace Dropdown -->
+          <div class="workspace-dropdown" *ngIf="workspaceMenuOpen">
+            <div class="workspace-dropdown-header">
+              <span>Changer de workspace</span>
+            </div>
+            <div class="workspace-list">
+              <button 
+                *ngFor="let company of companies" 
+                class="workspace-item"
+                [class.active]="company.id === currentCompany?.id"
+                (click)="selectWorkspace(company)"
+                pRipple
+              >
+                <div class="workspace-item-icon">
+                  <i class="pi pi-building"></i>
+                </div>
+                <span class="workspace-item-name">{{ company.name }}</span>
+                <i class="pi pi-check" *ngIf="company.id === currentCompany?.id"></i>
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- Navigation Menu -->
@@ -198,6 +241,160 @@ interface MenuSection {
     .close-btn {
       display: none;
       color: var(--gray-600);
+    }
+
+    /* Workspace Selector */
+    .workspace-selector {
+      padding: 12px;
+      border-bottom: 1px solid var(--gray-100);
+      position: relative;
+    }
+
+    .workspace-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      background-color: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .workspace-btn:hover {
+      background-color: var(--gray-100);
+      border-color: var(--gray-300);
+    }
+
+    .workspace-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background-color: var(--primary-100);
+      color: var(--primary-600);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+
+    .workspace-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 0;
+    }
+
+    .workspace-name {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--gray-800);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .workspace-label {
+      font-size: 0.6875rem;
+      color: var(--gray-500);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .workspace-chevron {
+      color: var(--gray-400);
+      font-size: 0.75rem;
+      transition: transform 0.2s ease;
+    }
+
+    .workspace-chevron.rotated {
+      transform: rotate(180deg);
+    }
+
+    .workspace-dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 12px;
+      right: 12px;
+      background-color: #ffffff;
+      border: 1px solid var(--gray-200);
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+      z-index: 300;
+      overflow: hidden;
+    }
+
+    .workspace-dropdown-header {
+      padding: 12px 16px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--gray-500);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      border-bottom: 1px solid var(--gray-100);
+    }
+
+    .workspace-list {
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .workspace-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    .workspace-item:hover {
+      background-color: var(--gray-50);
+    }
+
+    .workspace-item.active {
+      background-color: var(--primary-50);
+    }
+
+    .workspace-item-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      background-color: var(--gray-100);
+      color: var(--gray-600);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.875rem;
+    }
+
+    .workspace-item.active .workspace-item-icon {
+      background-color: var(--primary-100);
+      color: var(--primary-600);
+    }
+
+    .workspace-item-name {
+      flex: 1;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--gray-700);
+      text-align: left;
+    }
+
+    .workspace-item.active .workspace-item-name {
+      color: var(--primary-700);
+    }
+
+    .workspace-item .pi-check {
+      color: var(--primary-600);
+      font-size: 0.875rem;
     }
 
     /* Navigation */
@@ -388,9 +585,13 @@ interface MenuSection {
 })
 export class LayoutComponent implements OnInit {
   isSidebarOpen = false;
+  workspaceMenuOpen = false;
+  companies: Company[] = [];
+  currentCompany: Company | null = null;
+
   private companyService = inject(CompanyService);
   private router = inject(Router);
-  
+
   menuSections: MenuSection[] = [
     {
       title: 'Fonctionnalités',
@@ -403,31 +604,62 @@ export class LayoutComponent implements OnInit {
     {
       title: 'Configuration',
       items: [
-        { label: 'Entreprise', route: '/company/1', icon: 'pi-building' },
+        { label: 'Entreprise', route: '/company', icon: 'pi-building' },
         { label: 'Profil', route: '/profile', icon: 'pi-user' }
       ]
     }
   ];
 
   ngOnInit(): void {
-    // Récupérer l'entreprise courante pour mettre à jour la route
-    this.companyService.getCurrentCompany().subscribe({
-      next: (company) => {
-        if (company?.id) {
-          // Mettre à jour la route de l'entreprise avec l'ID réel
-          const configSection = this.menuSections.find(s => s.title === 'Configuration');
-          if (configSection) {
-            const companyItem = configSection.items.find(i => i.label === 'Entreprise');
-            if (companyItem) {
-              companyItem.route = `/company/${company.id}`;
-            }
+    this.currentCompany = this.companyService.getCurrentCompanyFromStorage();
+    this.loadCompanies();
+  }
+
+  loadCompanies(): void {
+    this.companyService.getMyCompanies().subscribe({
+      next: (companies) => {
+        this.companies = companies;
+        // Si une company est déjà sélectionnée, vérifier qu'elle existe toujours dans la liste
+        if (this.currentCompany) {
+          const existingCompany = companies.find(c => c.id === this.currentCompany?.id);
+          if (!existingCompany && companies.length > 0) {
+            this.currentCompany = companies[0];
+            this.companyService.setCurrentCompany(companies[0]);
           }
+        } else if (companies.length > 0) {
+          this.currentCompany = companies[0];
+          this.companyService.setCurrentCompany(companies[0]);
         }
       },
       error: (error) => {
-        console.error('Erreur lors de la récupération de l\'entreprise:', error);
+        console.error('Erreur lors du chargement des workspaces:', error);
       }
     });
+  }
+
+  toggleWorkspaceMenu(event: Event): void {
+    event.stopPropagation();
+    this.workspaceMenuOpen = !this.workspaceMenuOpen;
+    if (this.workspaceMenuOpen) {
+      setTimeout(() => {
+        document.addEventListener('click', this.closeWorkspaceMenu.bind(this), { once: true });
+      });
+    }
+  }
+
+  closeWorkspaceMenu(): void {
+    this.workspaceMenuOpen = false;
+  }
+
+  selectWorkspace(company: Company): void {
+    if (this.currentCompany?.id === company.id) {
+      this.workspaceMenuOpen = false;
+      return;
+    }
+    this.currentCompany = company;
+    this.companyService.setCurrentCompany(company);
+    this.workspaceMenuOpen = false;
+    window.location.reload();
   }
 
   toggleSidebar(): void {
