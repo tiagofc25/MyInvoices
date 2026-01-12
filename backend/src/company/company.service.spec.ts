@@ -61,7 +61,7 @@ describe('CompanyService', () => {
     phone_number: '0612345678',
     logo_url: 'https://example.com/logo.png',
     activity_category: 'IT Services',
-    status: 'ONBOARDING_PENDING' as any,
+    status: 'onboarding_pending' as any,
     created_at: new Date(),
     updated_at: new Date(),
     company_users: [],
@@ -328,6 +328,25 @@ describe('CompanyService', () => {
       expect(result.name).toBe('Only Name Updated');
       expect(result.email).toBe(mockCompany.email);
       expect(result.siret).toBe(mockCompany.siret);
+    });
+
+    it('should exclude SIRET from update (SIRET not allowed in UpdateDto)', async () => {
+      const updateDto: UpdateCompanyDto = { 
+        name: 'Updated Name',
+        email: 'updated@company.fr'
+      };
+      
+      const originalCompany = { ...mockCompany };
+      companyRepository.findOne.mockResolvedValue(originalCompany);
+      companyRepository.save.mockImplementation((company) => Promise.resolve(company));
+
+      const result = await service.update(1, updateDto);
+
+      // Le SIRET ne doit pas être modifié (il reste l'original)
+      expect(result.siret).toBe(mockCompany.siret);
+      // Le nom et l'email doivent être mis à jour
+      expect(result.name).toBe('Updated Name');
+      expect(result.email).toBe('updated@company.fr');
     });
   });
 

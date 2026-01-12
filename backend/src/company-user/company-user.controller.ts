@@ -29,6 +29,36 @@ export class CompanyUserController {
   async getUserCompanies(@Param('userId', ParseIntPipe) userId: number) {
     return this.companyUserService.findAllCompaniesByUser(userId);
   }
+
+  /**
+   * Récupère le rôle d'un utilisateur dans une company spécifique
+   * @param companyId - L'ID de la company
+   * @param userId - L'ID de l'utilisateur
+   * @returns Le rôle de l'utilisateur dans la company
+   */
+  @UseGuards(AuthGuard)
+  @Get('role/:companyId/:userId')
+  async getUserRoleInCompany(
+    @Param('companyId', ParseIntPipe) companyId: number,
+    @Param('userId', ParseIntPipe) userId: number,
+  ) {
+    const role = await this.companyUserService.getUserRoleInCompany(
+      userId,
+      companyId,
+    );
+    return { role };
+  }
+
+  /**
+   * Récupère tous les utilisateurs d'une company spécifique
+   * @param companyId - L'ID de la company
+   * @returns Array of users with their roles in the company
+   */
+  @UseGuards(AuthGuard)
+  @Get('company/:companyId/users')
+  async getCompanyUsers(@Param('companyId', ParseIntPipe) companyId: number) {
+    return this.companyUserService.getUsersByCompany(companyId);
+  }
 }
 
 // Fix for "A type referenced in a decorated signature must be imported with 'import type' or a namespace import"

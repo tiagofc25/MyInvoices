@@ -28,6 +28,16 @@ export interface User {
   firstName?: string;
   lastName?: string;
   isAdmin?: boolean;
+  profile?: {
+    first_name: string | null;
+    last_name: string | null;
+    phone: string | null;
+    company_role: string | null;
+    hire_date: Date | null;
+    profile_picture: string | null;
+    professional_email: string | null;
+  } | null;
+  currentCompanyRole?: 'admin' | 'member' | 'viewer' | null;
 }
 
 export interface ChangePasswordDto {

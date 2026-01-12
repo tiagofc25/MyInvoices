@@ -48,16 +48,9 @@ export class CompanyService {
   async update(id: number, updateCompanyDto: UpdateCompanyDto, file?: any): Promise<Company> {
       const company = await this.findOne(id);
 
-      if(updateCompanyDto.siret) {
-        const existing = await this.companyRepository.findOne({ where: { siret: updateCompanyDto.siret } });
-        if(existing) {
-          throw new CompanyAlreadyExistsException(updateCompanyDto.siret);
-        }
-      }
-
       // Si un fichier est fourni, uploader vers S3
       if (file) {
-        const fileUrl = await this.s3Service.uploadCompanyLogo(
+        const logoUrl = await this.s3Service.uploadCompanyLogo(
           id,
           file.buffer,
           file.mimetype,
@@ -65,7 +58,7 @@ export class CompanyService {
         );
         
         // Mettre à jour l'URL du logo
-        updateCompanyDto.logo_url = fileUrl;
+        updateCompanyDto.logo_url = logoUrl;
       }
 
       Object.assign(company, updateCompanyDto);

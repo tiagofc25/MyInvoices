@@ -197,4 +197,14 @@ export class CompanyService {
   setCurrentCompany(company: Company): void {
     localStorage.setItem('currentCompany', JSON.stringify(company));
   }
+
+  /**
+   * Récupère une entreprise par son ID
+   * @param id - L'ID de l'entreprise
+   * @returns Observable<Company> - L'entreprise
+   * @throws HttpErrorResponse - Si l'entreprise n'est pas trouvée ou en cas d'erreur
+   */
+  getCompanyById(id: number): Observable<Company> {
+    return this.http.get<Company>(`${this.API_URL}/${id}`);
+  }
 }

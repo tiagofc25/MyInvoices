@@ -69,5 +69,48 @@ export class CompanyUserService {
 
     return !!companyUser;
   }
+
+  /**
+   * Récupère le rôle d'un utilisateur dans une company spécifique
+   * @param userId - L'ID de l'utilisateur
+   * @param companyId - L'ID de la company
+   * @returns Le rôle de l'utilisateur dans la company ou null si non trouvé
+   */
+  async getUserRoleInCompany(
+    userId: number,
+    companyId: number,
+  ): Promise<CompanyUserRole | null> {
+    const companyUser = await this.companyUserRepository.findOne({
+      where: {
+        user_id: userId,
+        company_id: companyId,
+      },
+    });
+
+    return companyUser ? companyUser.role : null;
+  }
+
+  /**
+   * Récupère tous les utilisateurs d'une company spécifique avec leur rôle et informations de profil
+   * @param companyId - L'ID de la company
+   * @returns Array of users with their roles in the company
+   */
+  async getUsersByCompany(companyId: number) {
+    const companyUsers = await this.companyUserRepository.find({
+      where: {
+        company_id: companyId,
+      },
+      relations: ['user', 'user.profile'],
+    });
+
+    return companyUsers.map((cu) => ({
+      id: cu.user.id,
+      email: cu.user.email,
+      role: cu.role,
+      firstName: cu.user.profile?.first_name || null,
+      lastName: cu.user.profile?.last_name || null,
+      createdAt: cu.created_at,
+    }));
+  }
 }
 
