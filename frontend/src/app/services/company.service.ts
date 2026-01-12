@@ -89,26 +89,32 @@ export class CompanyService {
   /**
    * Récupère l'entreprise actuelle de l'utilisateur connecté
    * Utilise l'API pour récupérer les companies où l'utilisateur est admin
-   * et retourne la première company trouvée (ou celle stockée en localStorage)
+   * et retourne celle stockée en localStorage si elle existe dans la liste, sinon la première
    * @returns Observable<Company | null>
    */
   getCurrentCompany(): Observable<Company | null> {
     return this.getAdminCompanies().pipe(
       map((companies) => {
         if (companies && companies.length > 0) {
-          // Prendre la première company où l'utilisateur est admin
-          const currentCompany = companies[0];
-          
-          // Sauvegarder dans localStorage pour la persistance
-          localStorage.setItem('currentCompany', JSON.stringify(currentCompany));
-          
-          return currentCompany;
+          // Essayer de récupérer la sélection locale
+          const localCompanyJson = localStorage.getItem('currentCompany');
+          if (localCompanyJson) {
+            try {
+              const localCompany = JSON.parse(localCompanyJson);
+              const found = companies.find(c => c.id === localCompany.id);
+              if (found) {
+                return found;
+              }
+            } catch (e) { /* ignore */ }
+          }
+          // Sinon, prendre la première
+          localStorage.setItem('currentCompany', JSON.stringify(companies[0]));
+          return companies[0];
         }
         return null;
       }),
       catchError((error) => {
         console.error('Erreur lors de la récupération de l\'entreprise courante:', error);
-        
         // Fallback sur localStorage en cas d'erreur
         const companyJson = localStorage.getItem('currentCompany');
         if (companyJson) {
@@ -120,7 +126,6 @@ export class CompanyService {
             return of(null);
           }
         }
-        
         return of(null);
       })
     );
