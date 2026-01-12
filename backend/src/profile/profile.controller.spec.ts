@@ -167,18 +167,47 @@ describe('ProfileController', () => {
       const updatedProfile = { ...mockProfile, ...updateProfileDto };
       service.update.mockResolvedValue(updatedProfile);
 
-      const result = await controller.update(1, updateProfileDto, mockUser);
+      const result = await controller.update(1, updateProfileDto, undefined, mockUser);
 
-      expect(service.update).toHaveBeenCalledWith(1, updateProfileDto);
+      expect(service.update).toHaveBeenCalledWith(1, updateProfileDto, undefined);
       expect(service.update).toHaveBeenCalledTimes(1);
       expect(result).toEqual(updatedProfile);
       expect(result.first_name).toBe('Jane');
     });
 
+    it('should update a profile with profile picture file upload', async () => {
+      const updateProfileDto: UpdateProfileDto = {
+        first_name: 'Jane',
+      };
+      const updatedProfile = { 
+        ...mockProfile, 
+        first_name: 'Jane',
+        profile_picture: 'https://example.com/profile-uploaded.jpg',
+      };
+      
+      // Créer un faux fichier image
+      const fakeFile = {
+        buffer: Buffer.from('fake-image-data'),
+        mimetype: 'image/jpeg',
+        originalname: 'profile.jpg',
+        fieldname: 'profile_picture',
+        encoding: '7bit',
+        size: 2048,
+      };
+
+      service.update.mockResolvedValue(updatedProfile);
+
+      const result = await controller.update(1, updateProfileDto, fakeFile, mockUser);
+
+      expect(service.update).toHaveBeenCalledWith(1, updateProfileDto, fakeFile);
+      expect(service.update).toHaveBeenCalledTimes(1);
+      expect(result.profile_picture).toBe('https://example.com/profile-uploaded.jpg');
+    });
+
     it('should throw ForbiddenException when user tries to update another user profile', async () => {
       const otherUser: JwtPayload = { ...mockUser, sub: 2 };
 
-      await expect(controller.update(1, updateProfileDto, otherUser)).rejects.toThrow(
+      await expect(controller.update(1, updateProfileDto, undefined, otherUser)).rejects.toThrow(
         ForbiddenException,
       );
       expect(service.update).not.toHaveBeenCalled();
@@ -190,7 +219,7 @@ describe('ProfileController', () => {
       );
 
       const user: JwtPayload = { ...mockUser, sub: 999 };
-      await expect(controller.update(999, updateProfileDto, user)).rejects.toThrow(
+      await expect(controller.update(999, updateProfileDto, undefined, user)).rejects.toThrow(
         NotFoundException,
       );
     });

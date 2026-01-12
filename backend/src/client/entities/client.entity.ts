@@ -26,49 +26,52 @@ export class Client {
   @Column({
     type: 'varchar',
     length: 255,
-    nullable: true,
+    nullable: false,
     comment: 'siret/autre',
   })
   company_registration_number: string;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
-  tva_number: string;
+  tva_number: string | null;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
-  street_number: string;
+  street_number: string | null;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
-  street: string;
+  street: string | null;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
-  postal_code: string;
+  postal_code: string | null;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
-  city: string;
+  city: string | null;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
-  country: string;
+  country: string | null;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
-  email: string;
+  email: string | null;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
-  phone_number: string;
+  phone_number: string | null;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
-  logo_url: string;
+  logo_url: string | null;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
-  activity_category: string;
+  activity_category: string | null;
 
   @Column({ type: 'int', nullable: true, comment: 'en jours' })
-  default_payment_terms: number;
+  default_payment_terms: number | null;
 
   @Column({ type: 'int', nullable: true })
-  default_payment_method_id: number;
+  default_payment_method_id: number | null;
+
+  @Column({ type: 'boolean', default: false })
+  archived: boolean;
 
   @Column({ type: 'text', nullable: true })
-  notes: string;
+  notes: string | null;
 
   @CreateDateColumn()
   created_at: Date;
@@ -83,7 +86,7 @@ export class Client {
 
   @ManyToOne(() => PaymentMethod, (paymentMethod) => paymentMethod.clients)
   @JoinColumn({ name: 'default_payment_method_id' })
-  default_payment_method: PaymentMethod;
+  default_payment_method: PaymentMethod | null;
 
   @OneToMany(() => Invoice, (invoice) => invoice.client)
   invoices: Invoice[];

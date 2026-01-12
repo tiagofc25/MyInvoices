@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -166,8 +166,8 @@ import { Profile } from '../../models/profile.model';
                   [style]="{'width': '100%'}"
                 ></p-fileUpload>
                 
-                <div *ngIf="profileForm.get('profile_picture')?.value" class="profile-picture-preview">
-                  <img [src]="profileForm.get('profile_picture')?.value" alt="Aperçu" (error)="onImageError($event)" />
+                <div *ngIf="previewUrl || profileForm.get('profile_picture')?.value" class="profile-picture-preview">
+                  <img [src]="previewUrl || profileForm.get('profile_picture')?.value" alt="Aperçu" (error)="onImageError($event)" />
                   <button type="button" class="remove-image-btn" (click)="removeImage()">
                     <i class="pi pi-times"></i>
                   </button>
@@ -487,10 +487,12 @@ import { Profile } from '../../models/profile.model';
     }
   `]
 })
-export class ProfileEditComponent implements OnInit {
+export class ProfileEditComponent implements OnInit, OnDestroy {
   profileForm: FormGroup;
   isLoading = false;
   uploadError: string | null = null;
+  selectedFile: File | null = null;
+  previewUrl: string | null = null;
   private profileService = inject(ProfileService);
   private router = inject(Router);
   private fb = inject(FormBuilder);
@@ -571,7 +573,12 @@ export class ProfileEditComponent implements OnInit {
     formValue.first_name = this.profileForm.value.first_name || '';
     formValue.last_name = this.profileForm.value.last_name || '';
     formValue.phone = this.profileForm.value.phone || '';
-    formValue.profile_picture = this.profileForm.value.profile_picture || '';
+    
+    // Ne pas inclure profile_picture dans formValue si un fichier est sélectionné
+    // Le fichier sera envoyé séparément via FormData
+    if (!this.selectedFile && this.profileForm.value.profile_picture) {
+      formValue.profile_picture = this.profileForm.value.profile_picture;
+    }
     
     // Pour les champs optionnels, inclure seulement s'ils ont une valeur
     const professionalEmail = this.profileForm.value.professional_email;
@@ -584,7 +591,7 @@ export class ProfileEditComponent implements OnInit {
       formValue.company_role = companyRole;
     }
 
-    this.profileService.updateCurrentProfile(formValue).subscribe({
+    this.profileService.updateCurrentProfile(formValue, this.selectedFile || undefined).subscribe({
       next: (profile) => {
         this.isLoading = false;
         if (profile) {
@@ -623,6 +630,13 @@ export class ProfileEditComponent implements OnInit {
     img.style.display = 'none';
   }
 
+  ngOnDestroy(): void {
+    // Nettoyer l'URL d'aperçu pour éviter les fuites mémoire
+    if (this.previewUrl) {
+      URL.revokeObjectURL(this.previewUrl);
+    }
+  }
+
   onProfilePictureSelect(event: any): void {
     this.uploadError = null;
     // PrimeNG FileUpload peut passer les fichiers dans event.files ou event.currentFiles
@@ -638,18 +652,20 @@ export class ProfileEditComponent implements OnInit {
       return;
     }
 
-    // Conversion en base64
-    const reader = new FileReader();
-    reader.onload = (e: ProgressEvent<FileReader>) => {
-      const result = e.target?.result as string;
-      if (result) {
-        this.profileForm.patchValue({ profile_picture: result });
-      }
-    };
-    reader.onerror = () => {
-      this.uploadError = 'Erreur lors de la lecture du fichier';
-    };
-    reader.readAsDataURL(file);
+    // Validation de la taille (2 MB max)
+    if (file.size > 2097152) {
+      this.uploadError = 'Le fichier ne doit pas dépasser 2 MB';
+      return;
+    }
+
+    // Stocker le fichier
+    this.selectedFile = file;
+
+    // Créer une URL d'aperçu locale
+    if (this.previewUrl) {
+      URL.revokeObjectURL(this.previewUrl);
+    }
+    this.previewUrl = URL.createObjectURL(file);
   }
 
   onUploadError(event: any): void {
@@ -657,6 +673,11 @@ export class ProfileEditComponent implements OnInit {
   }
 
   removeImage(): void {
+    this.selectedFile = null;
+    if (this.previewUrl) {
+      URL.revokeObjectURL(this.previewUrl);
+      this.previewUrl = null;
+    }
     this.profileForm.patchValue({ profile_picture: '' });
     this.uploadError = null;
   }

@@ -13,7 +13,7 @@ export class CompanyNotFoundException extends NotFoundException {
 export class CompanyAlreadyExistsException extends BadRequestException {
   constructor(siret: string) {
     super({
-      error: 'COMPANY_ALREADY_EXISTS',
+      error: 'COMPANY_SIRET_ALREADY_EXISTS',
       message: `A company with SIRET ${siret} already exists`,
       statusCode: 400,
     });
