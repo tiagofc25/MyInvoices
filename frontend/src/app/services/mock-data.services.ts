@@ -77,6 +77,7 @@ export class MockDataService {
           description: 'Développement Web',
           quantity: 5,
           unitPrice: 600,
+          vatRate: 20,
           totalHT: 3000
         }
       ],
@@ -99,6 +100,7 @@ export class MockDataService {
           description: 'Consultation IT',
           quantity: 20,
           unitPrice: 120,
+          vatRate: 20,
           totalHT: 2400
         }
       ],
