@@ -1,0 +1,138 @@
+<div class="dashboard">
+  <div class="dashboard-header">
+    <div>
+      <h1 class="page-title">Dashboard</h1>
+      <p class="page-subtitle">Bienvenue sur votre tableau de bord</p>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="bento-grid">
+      <app-skeleton-card cardClass="paid-card">
+        @for (item of [1,2,3]; track item) {
+          <div class="skeleton-invoice-item">
+            <div class="skeleton skeleton-invoice-info"></div>
+            <div class="skeleton skeleton-invoice-amount"></div>
+          </div>
+        }
+      </app-skeleton-card>
+
+      <app-skeleton-card cardClass="pending-card">
+        @for (item of [1,2,3]; track item) {
+          <div class="skeleton-invoice-item">
+            <div class="skeleton skeleton-invoice-info"></div>
+            <div class="skeleton skeleton-invoice-amount"></div>
+          </div>
+        }
+      </app-skeleton-card>
+
+      <app-skeleton-card cardClass="draft-card">
+        @for (item of [1,2,3]; track item) {
+          <div class="skeleton-invoice-item">
+            <div class="skeleton skeleton-invoice-info"></div>
+            <div class="skeleton skeleton-invoice-amount"></div>
+          </div>
+        }
+      </app-skeleton-card>
+
+      <app-skeleton-card cardClass="revenue-card large-card">
+        <div class="skeleton-revenue-stats">
+          <div class="revenue-item">
+            <div class="skeleton skeleton-revenue-label"></div>
+            <div class="skeleton skeleton-revenue-amount"></div>
+            <div class="skeleton skeleton-revenue-desc"></div>
+          </div>
+          <div class="revenue-item">
+            <div class="skeleton skeleton-revenue-label"></div>
+            <div class="skeleton skeleton-revenue-amount"></div>
+            <div class="skeleton skeleton-revenue-desc"></div>
+          </div>
+        </div>
+      </app-skeleton-card>
+
+      <app-skeleton-card cardClass="collaborators-card">
+        @for (item of [1,2,3]; track item) {
+          <div class="skeleton-collaborator-item">
+            <div class="skeleton skeleton-avatar"></div>
+            <div class="skeleton skeleton-collab-info"></div>
+          </div>
+        }
+      </app-skeleton-card>
+
+      <app-skeleton-card cardClass="clients-card">
+        @for (item of [1,2,3]; track item) {
+          <div class="skeleton-client-item">
+            <div class="skeleton skeleton-client-info"></div>
+          </div>
+        }
+      </app-skeleton-card>
+
+      <app-skeleton-card cardClass="products-card">
+        <div class="products-content">
+          <div class="skeleton skeleton-products-desc"></div>
+          <div class="skeleton skeleton-products-action"></div>
+        </div>
+      </app-skeleton-card>
+    </div>
+  }
+
+  @if (!loading() && stats()) {
+    <div class="bento-grid">
+      <app-invoice-card
+        title="Factures Payées"
+        [count]="stats()!.paidInvoicesCount"
+        countLabel="ce mois"
+        [invoices]="stats()!.paidInvoices"
+        cardClass="paid-card"
+        iconClass="paid-icon"
+        icon="pi-check-circle"
+        (cardClick)="navigateToInvoices('paid')">
+      </app-invoice-card>
+
+      <app-invoice-card
+        title="Factures En Attente"
+        [count]="stats()!.pendingInvoicesCount"
+        countLabel="factures"
+        [invoices]="stats()!.pendingInvoices"
+        cardClass="pending-card"
+        iconClass="pending-icon"
+        icon="pi-clock"
+        (cardClick)="navigateToInvoices('pending')">
+      </app-invoice-card>
+
+      <app-invoice-card
+        title="Brouillons"
+        [count]="stats()!.draftInvoicesCount"
+        countLabel="factures"
+        [invoices]="stats()!.draftInvoices"
+        cardClass="draft-card"
+        iconClass="draft-icon"
+        icon="pi-file-edit"
+        (cardClick)="navigateToInvoices('draft')">
+      </app-invoice-card>
+
+      <app-revenue-card
+        [monthlyRevenue]="stats()!.monthlyRevenue"
+        [potentialRevenue]="potentialRevenue()"
+        [evolution]="revenueEvolution()">
+      </app-revenue-card>
+
+      <app-collaborators-card
+        [collaborators]="stats()!.collaborators"
+        [count]="stats()!.collaboratorsCount"
+        (cardClick)="navigateToCollaborators()">
+      </app-collaborators-card>
+
+      <app-clients-card
+        [clients]="stats()!.clients"
+        [count]="stats()!.clientsCount"
+        (cardClick)="navigateToClients()">
+      </app-clients-card>
+
+      <app-products-card
+        [count]="stats()!.productsCount"
+        (cardClick)="navigateToProducts()">
+      </app-products-card>
+    </div>
+  }
+</div>
