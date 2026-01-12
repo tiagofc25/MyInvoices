@@ -592,27 +592,33 @@ export class LayoutComponent implements OnInit {
   private companyService = inject(CompanyService);
   private router = inject(Router);
 
-  menuSections: MenuSection[] = [
-    {
-      title: 'Fonctionnalités',
-      items: [
-        { label: 'Dashboard', route: '/dashboard', icon: 'pi-th-large' },
-        { label: 'Factures', route: '/invoices', icon: 'pi-file' },
-        { label: 'Produits', route: '/products', icon: 'pi-box' }
-      ]
-    },
-    {
-      title: 'Configuration',
-      items: [
-        { label: 'Entreprise', route: '/company', icon: 'pi-building' },
-        { label: 'Profil', route: '/profile', icon: 'pi-user' }
-      ]
-    }
-  ];
+  menuSections: MenuSection[] = [];
 
   ngOnInit(): void {
     this.currentCompany = this.companyService.getCurrentCompanyFromStorage();
+    this.updateMenuSections();
     this.loadCompanies();
+  }
+
+  updateMenuSections(): void {
+    const companyId = this.currentCompany?.id;
+    this.menuSections = [
+      {
+        title: 'Fonctionnalités',
+        items: [
+          { label: 'Dashboard', route: '/dashboard', icon: 'pi-th-large' },
+          { label: 'Factures', route: '/invoices', icon: 'pi-file' },
+          { label: 'Produits', route: '/products', icon: 'pi-box' }
+        ]
+      },
+      {
+        title: 'Configuration',
+        items: [
+          { label: 'Entreprise', route: companyId ? `/company/${companyId}` : '/company', icon: 'pi-building' },
+          { label: 'Profil', route: '/profile', icon: 'pi-user' }
+        ]
+      }
+    ];
   }
 
   loadCompanies(): void {
@@ -630,6 +636,7 @@ export class LayoutComponent implements OnInit {
           this.currentCompany = companies[0];
           this.companyService.setCurrentCompany(companies[0]);
         }
+        this.updateMenuSections(); // Mettre à jour le menu après chargement
       },
       error: (error) => {
         console.error('Erreur lors du chargement des workspaces:', error);
