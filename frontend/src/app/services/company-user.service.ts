@@ -16,6 +16,13 @@ export interface CompanyUser {
   firstName: string | null;
   lastName: string | null;
   createdAt: string;
+  isBlocked?: boolean;
+  accountStatus?: 'active' | 'pending' | 'suspended';
+}
+
+export interface CreateCompanyUserDto {
+  email: string;
+  role: CompanyUserRole;
 }
 
 @Injectable({
@@ -52,6 +59,46 @@ export class CompanyUserService {
         return of([]);
       })
     );
+  }
+
+  /**
+   * Bloque l'accès d'un utilisateur à une company
+   * @param companyId - L'ID de la company
+   * @param userId - L'ID de l'utilisateur
+   * @returns Observable<{ success: boolean }>
+   */
+  blockUserAccess(companyId: number, userId: number): Observable<{ success: boolean }> {
+    return this.http.patch<{ success: boolean }>(`${this.API_URL}/company/${companyId}/user/${userId}/block`, {});
+  }
+
+  /**
+   * Débloque l'accès d'un utilisateur à une company
+   * @param companyId - L'ID de la company
+   * @param userId - L'ID de l'utilisateur
+   * @returns Observable<{ success: boolean }>
+   */
+  unblockUserAccess(companyId: number, userId: number): Observable<{ success: boolean }> {
+    return this.http.patch<{ success: boolean }>(`${this.API_URL}/company/${companyId}/user/${userId}/unblock`, {});
+  }
+
+  /**
+   * Crée un nouvel utilisateur et l'associe à une company
+   * @param companyId - L'ID de la company
+   * @param userData - Les données du nouvel utilisateur
+   * @returns Observable<CompanyUser>
+   */
+  createCompanyUser(companyId: number, userData: CreateCompanyUserDto): Observable<CompanyUser> {
+    return this.http.post<CompanyUser>(`${this.API_URL}/company/${companyId}/user`, userData);
+  }
+
+  /**
+   * Renvoie l'email d'activation à un utilisateur en attente
+   * @param companyId - L'ID de la company
+   * @param userId - L'ID de l'utilisateur
+   * @returns Observable<{ message: string }>
+   */
+  resendActivationEmail(companyId: number, userId: number): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.API_URL}/company/${companyId}/user/${userId}/resend-activation`, {});
   }
 }
 

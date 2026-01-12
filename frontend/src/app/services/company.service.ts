@@ -90,6 +90,7 @@ export class CompanyService {
    * Récupère l'entreprise actuelle de l'utilisateur connecté
    * Utilise l'API pour récupérer les companies où l'utilisateur est admin
    * et retourne la première company trouvée (ou celle stockée en localStorage)
+   * Pour les viewers qui ont sélectionné une entreprise, utilise le localStorage
    * @returns Observable<Company | null>
    */
   getCurrentCompany(): Observable<Company | null> {
@@ -104,6 +105,20 @@ export class CompanyService {
           
           return currentCompany;
         }
+        
+        // Si aucune entreprise admin trouvée, utiliser celle du localStorage
+        // (utile pour les viewers qui ont sélectionné une entreprise)
+        const companyJson = localStorage.getItem('currentCompany');
+        if (companyJson) {
+          try {
+            const company = JSON.parse(companyJson);
+            return company;
+          } catch (parseError) {
+            console.error('Erreur lors du parsing du localStorage:', parseError);
+            return null;
+          }
+        }
+        
         return null;
       }),
       catchError((error) => {

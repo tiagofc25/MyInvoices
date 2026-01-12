@@ -11,7 +11,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const token = authService.getAccessToken();
 
   // Ne pas ajouter le token pour les requêtes d'authentification
-  if (req.url.includes('/auth/signin') || req.url.includes('/auth/signup')) {
+  if (req.url.includes('/auth/signin') || 
+      req.url.includes('/auth/signup') || 
+      req.url.includes('/auth/activate')) {
     return next(req);
   }
 
