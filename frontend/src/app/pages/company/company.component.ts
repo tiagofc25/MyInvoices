@@ -36,7 +36,11 @@ import { catchError, finalize } from 'rxjs/operators';
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './company.component.html',
-  styleUrls: ['./company.component.css']
+  styleUrls: [
+    './company.component.css',
+    './company-collaborators.component.css',
+    './company-form.component.css'
+  ]
 })
 export class CompanyComponent implements OnInit, OnDestroy {
   company: Company | null = null;
