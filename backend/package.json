@@ -20,9 +20,15 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "test:integration": "jest --config ./test/jest-integration.json --runInBand",
     "test:integration:cov": "jest --config ./test/jest-integration.json --runInBand --coverage",
-    "docker:logs:nest": "docker-compose logs -f ./config/docker/docker-compose.dev.yml api"
+    "docker:logs:nest": "docker-compose logs -f ./config/docker/docker-compose.dev.yml api",
+    "migrate:generate:auto": "node --require tsconfig-paths/register --require ts-node/register ./node_modules/typeorm/cli.js migration:generate -d ./src/migrations/setup.ts",
+    "migrate:generate:manual": "node --require tsconfig-paths/register --require ts-node/register ./node_modules/typeorm/cli.js migration:create",
+    "migrate:dev": "node --require tsconfig-paths/register --require ts-node/register ./node_modules/typeorm/cli.js migration:run -d ./src/migrations/setup.ts",
+    "migrate:prod": "node --require tsconfig-paths/register --require ts-node/register ./node_modules/typeorm/cli.js migration:run -d ./dist/migrations/setup.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.0.0",
+    "@aws-sdk/s3-request-presigner": "^3.0.0",
     "@nestjs/common": "^11.1.9",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.0.1",
@@ -37,6 +43,7 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
     "cookie-parser": "^1.4.7",
+    "dotenv": "^17.2.3",
     "install": "^0.13.0",
     "morgan": "^1.10.1",
     "mysql2": "^3.15.3",
@@ -47,9 +54,7 @@
     "resend": "^6.7.0",
     "rxjs": "^7.8.1",
     "swagger-ui-express": "^5.0.1",
-    "typeorm": "^0.3.27",
-    "@aws-sdk/client-s3": "^3.0.0",
-    "@aws-sdk/s3-request-presigner": "^3.0.0"
+    "typeorm": "^0.3.27"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",
