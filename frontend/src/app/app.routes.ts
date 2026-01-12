@@ -13,6 +13,10 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/auth/forgot-password.component').then(m => m.ForgotPasswordComponent)
   },
   {
+    path: 'activate',
+    loadComponent: () => import('./pages/auth/activate.component').then(m => m.ActivateComponent)
+  },
+  {
     path: 'workspace',
     loadComponent: () => import('./pages/workspace/workspace-selector.component').then(m => m.WorkspaceSelectorComponent),
     canActivate: [authGuard]

@@ -111,6 +111,20 @@ export class CompanyService {
           localStorage.setItem('currentCompany', JSON.stringify(companies[0]));
           return companies[0];
         }
+        
+        // Si aucune entreprise admin trouvée, utiliser celle du localStorage
+        // (utile pour les viewers qui ont sélectionné une entreprise)
+        const companyJson = localStorage.getItem('currentCompany');
+        if (companyJson) {
+          try {
+            const company = JSON.parse(companyJson);
+            return company;
+          } catch (parseError) {
+            console.error('Erreur lors du parsing du localStorage:', parseError);
+            return null;
+          }
+        }
+        
         return null;
       }),
       catchError((error) => {

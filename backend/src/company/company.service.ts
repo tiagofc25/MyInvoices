@@ -48,7 +48,6 @@ export class CompanyService {
   async update(id: number, updateCompanyDto: UpdateCompanyDto, file?: any): Promise<Company> {
       const company = await this.findOne(id);
 
-      // Si un fichier est fourni, uploader vers S3
       if (file) {
         const logoUrl = await this.s3Service.uploadCompanyLogo(
           id,
@@ -57,7 +56,6 @@ export class CompanyService {
           file.originalname,
         );
         
-        // Mettre à jour l'URL du logo
         updateCompanyDto.logo_url = logoUrl;
       }
 

@@ -49,3 +49,13 @@ export interface ChangePasswordResponse {
   message: string;
 }
 
+export interface ActivateAccountDto {
+  token: string;
+  password: string;
+}
+
+export interface VerifyTokenResponse {
+  valid: boolean;
+  message?: string;
+}
+

@@ -316,4 +316,256 @@ describe('UsersService', () => {
       });
     });
   });
+
+  describe('createPendingUser', () => {
+    const email = 'pending@example.com';
+    const activationToken = 'activation-token-123';
+    const tokenExpiry = new Date(Date.now() + 48 * 60 * 60 * 1000); // 48h from now
+
+    const mockPendingUser: User = {
+      id: 4,
+      email,
+      password: null,
+      account_status: 'pending',
+      activation_token: activationToken,
+      token_expiry: tokenExpiry,
+      is_active: false,
+      userrole_id: null,
+      created_at: new Date(),
+      updated_at: new Date(),
+      company_users: [],
+      userrole: null,
+      profile: null,
+      attachments: [],
+    };
+
+    it('should create a pending user with activation token', async () => {
+      usersRepository.create.mockReturnValue(mockPendingUser);
+      usersRepository.save.mockResolvedValue(mockPendingUser);
+
+      const result = await service.createPendingUser(email, activationToken, tokenExpiry);
+
+      expect(usersRepository.create).toHaveBeenCalledWith({
+        email,
+        password: null,
+        account_status: 'pending',
+        activation_token: activationToken,
+        token_expiry: tokenExpiry,
+        is_active: false,
+      });
+      expect(usersRepository.save).toHaveBeenCalledWith(mockPendingUser);
+      expect(result).toEqual(mockPendingUser);
+      expect(result.email).toBe(email);
+      expect(result.password).toBeNull();
+      expect(result.account_status).toBe('pending');
+      expect(result.activation_token).toBe(activationToken);
+      expect(result.token_expiry).toEqual(tokenExpiry);
+      expect(result.is_active).toBe(false);
+    });
+
+    it('should save the user with correct properties', async () => {
+      usersRepository.create.mockReturnValue(mockPendingUser);
+      usersRepository.save.mockResolvedValue(mockPendingUser);
+
+      await service.createPendingUser(email, activationToken, tokenExpiry);
+
+      expect(usersRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          email,
+          password: null,
+          account_status: 'pending',
+          activation_token: activationToken,
+          token_expiry: tokenExpiry,
+          is_active: false,
+        }),
+      );
+    });
+  });
+
+  describe('findByActivationToken', () => {
+    const activationToken = 'activation-token-123';
+
+    const mockPendingUser: User = {
+      id: 1,
+      email: 'pending@example.com',
+      password: null,
+      account_status: 'pending',
+      activation_token: activationToken,
+      token_expiry: new Date(Date.now() + 48 * 60 * 60 * 1000),
+      is_active: false,
+    } as User;
+
+    it('should return user by activation token', async () => {
+      usersRepository.findOne.mockResolvedValue(mockPendingUser);
+
+      const result = await service.findByActivationToken(activationToken);
+
+      expect(usersRepository.findOne).toHaveBeenCalledWith({
+        where: { activation_token: activationToken },
+      });
+      expect(result).toEqual(mockPendingUser);
+      expect(result.activation_token).toBe(activationToken);
+    });
+
+    it('should return undefined if token not found', async () => {
+      usersRepository.findOne.mockResolvedValue(null);
+
+      const result = await service.findByActivationToken('invalid-token');
+
+      expect(usersRepository.findOne).toHaveBeenCalledWith({
+        where: { activation_token: 'invalid-token' },
+      });
+      expect(result).toBeUndefined();
+    });
+
+    it('should return undefined for null result from repository', async () => {
+      usersRepository.findOne.mockResolvedValue(null);
+
+      const result = await service.findByActivationToken('non-existent-token');
+
+      expect(result).toBeUndefined();
+    });
+  });
+
+  describe('activateUser', () => {
+    const userId = 1;
+    const hashedPassword = 'hashedPassword123';
+
+    it('should activate user and update password', async () => {
+      usersRepository.update.mockResolvedValue({ affected: 1, raw: {}, generatedMaps: [] });
+
+      await service.activateUser(userId, hashedPassword);
+
+      expect(usersRepository.update).toHaveBeenCalledWith(userId, {
+        password: hashedPassword,
+        account_status: 'active',
+        is_active: true,
+        activation_token: null,
+        token_expiry: null,
+      });
+      expect(usersRepository.update).toHaveBeenCalledTimes(1);
+    });
+
+    it('should clear activation token and expiry on activation', async () => {
+      usersRepository.update.mockResolvedValue({ affected: 1, raw: {}, generatedMaps: [] });
+
+      await service.activateUser(userId, hashedPassword);
+
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        userId,
+        expect.objectContaining({
+          password: hashedPassword,
+          account_status: 'active',
+          is_active: true,
+          activation_token: null,
+          token_expiry: null,
+        }),
+      );
+    });
+
+    it('should return void', async () => {
+      usersRepository.update.mockResolvedValue({ affected: 1, raw: {}, generatedMaps: [] });
+
+      const result = await service.activateUser(userId, hashedPassword);
+
+      expect(result).toBeUndefined();
+    });
+
+    it('should handle activation when user does not exist', async () => {
+      usersRepository.update.mockResolvedValue({ affected: 0, raw: {}, generatedMaps: [] });
+
+      await service.activateUser(999, hashedPassword);
+
+      expect(usersRepository.update).toHaveBeenCalledWith(999, {
+        password: hashedPassword,
+        account_status: 'active',
+        is_active: true,
+        activation_token: null,
+        token_expiry: null,
+      });
+    });
+  });
+
+  describe('createProfileForUser', () => {
+    const userId = 1;
+
+    const mockProfile: Profile = {
+      id: 1,
+      user_id: userId,
+      first_name: null,
+      last_name: null,
+      phone: null,
+      company_role: null,
+      hire_date: null,
+      profile_picture: null,
+      professional_email: null,
+      created_at: new Date(),
+      updated_at: new Date(),
+      user: mockUser,
+    };
+
+    it('should create a profile for user', async () => {
+      profileRepository.create.mockReturnValue(mockProfile);
+      profileRepository.save.mockResolvedValue(mockProfile);
+
+      const result = await service.createProfileForUser(userId);
+
+      expect(profileRepository.create).toHaveBeenCalledWith({
+        user_id: userId,
+      });
+      expect(profileRepository.save).toHaveBeenCalledWith(mockProfile);
+      expect(result).toEqual(mockProfile);
+      expect(result.user_id).toBe(userId);
+    });
+
+    it('should create empty profile with only user_id', async () => {
+      const emptyProfile = {
+        id: 2,
+        user_id: 5,
+        first_name: null,
+        last_name: null,
+      };
+      profileRepository.create.mockReturnValue(emptyProfile as Profile);
+      profileRepository.save.mockResolvedValue(emptyProfile as Profile);
+
+      const result = await service.createProfileForUser(5);
+
+      expect(profileRepository.create).toHaveBeenCalledWith({
+        user_id: 5,
+      });
+      expect(result.user_id).toBe(5);
+    });
+
+    it('should return the created profile', async () => {
+      profileRepository.create.mockReturnValue(mockProfile);
+      profileRepository.save.mockResolvedValue(mockProfile);
+
+      const result = await service.createProfileForUser(userId);
+
+      expect(result).toBeDefined();
+      expect(result.id).toBeDefined();
+      expect(result.user_id).toBe(userId);
+    });
+
+    it('should handle profile creation for different user ids', async () => {
+      const profiles = [
+        { id: 1, user_id: 1 },
+        { id: 2, user_id: 2 },
+        { id: 3, user_id: 3 },
+      ];
+
+      for (const profileData of profiles) {
+        const profile = { ...mockProfile, ...profileData };
+        profileRepository.create.mockReturnValue(profile as Profile);
+        profileRepository.save.mockResolvedValue(profile as Profile);
+
+        const result = await service.createProfileForUser(profileData.user_id);
+
+        expect(profileRepository.create).toHaveBeenCalledWith({
+          user_id: profileData.user_id,
+        });
+        expect(result.user_id).toBe(profileData.user_id);
+      }
+    });
+  });
 });

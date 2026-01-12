@@ -9,6 +9,8 @@ import { User } from '../users/users.entity';
 import { SignUpDto } from './dto/signup.dto';
 import { SignInDto } from './dto/signin.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { ActivateAccountDto } from './dto/activate-account.dto';
+import { VerifyActivationTokenDto } from './dto/verify-activation-token.dto';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { RefreshTokenUserNotFoundException } from './exceptions/auth.exceptions';
@@ -113,5 +115,72 @@ export class AuthService {
     await this.usersService.updatePassword(userId, hashedPassword);
 
     return { message: 'Mot de passe modifié avec succès' };
+  }
+
+  async activateAccount(activateAccountDto: ActivateAccountDto): Promise<AuthTokens> {
+    const { token, password } = activateAccountDto;
+
+    // Trouver l'utilisateur avec le token
+    const user = await this.usersService.findByActivationToken(token);
+
+    if (!user) {
+      throw new BadRequestException('Token d\'activation invalide');
+    }
+
+    // Vérifier si le token n'est pas expiré
+    if (user.token_expiry && new Date() > user.token_expiry) {
+      throw new BadRequestException('Le lien d\'activation a expiré');
+    }
+
+    // Vérifier si le compte n'est pas déjà activé
+    if (user.account_status === 'active') {
+      throw new BadRequestException('Ce compte est déjà activé');
+    }
+
+    // Hash du mot de passe
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // Activer l'utilisateur
+    await this.usersService.activateUser(user.id, hashedPassword);
+
+    // Créer un profil pour l'utilisateur
+    await this.usersService.createProfileForUser(user.id);
+
+    // Générer les tokens pour connecter automatiquement l'utilisateur
+    const activatedUser = await this.usersService.findById(user.id);
+    if (!activatedUser) {
+      throw new BadRequestException('Erreur lors de l\'activation du compte');
+    }
+
+    return this.generateTokens(activatedUser);
+  }
+
+  /**
+   * Vérifie la validité d'un token d'activation sans l'activer
+   */
+  async verifyActivationToken(verifyTokenDto: VerifyActivationTokenDto): Promise<{ valid: boolean; message: string }> {
+    const { token } = verifyTokenDto;
+
+    // Trouver l'utilisateur avec le token
+    const user = await this.usersService.findByActivationToken(token);
+
+    if (!user) {
+      throw new BadRequestException('Token d\'activation invalide');
+    }
+
+    // Vérifier si le token n'est pas expiré
+    if (user.token_expiry && new Date() > user.token_expiry) {
+      throw new BadRequestException('Le lien d\'activation a expiré');
+    }
+
+    // Vérifier si le compte n'est pas déjà activé
+    if (user.account_status === 'active') {
+      throw new BadRequestException('Ce compte est déjà activé');
+    }
+
+    return {
+      valid: true,
+      message: 'Token valide'
+    };
   }
 }

@@ -154,6 +154,8 @@
 
       <!-- Onglet Collaborateurs -->
       <div *ngIf="activeTab === 'collaborators'" class="tab-panel">
+        <p-confirmDialog></p-confirmDialog>
+        
         <!-- Message pour les non-admins -->
         <div *ngIf="!isAdmin" class="access-denied">
           <i class="pi pi-lock"></i>
@@ -163,6 +165,93 @@
 
         <!-- Contenu pour les admins -->
         <div *ngIf="isAdmin">
+          <!-- Header avec bouton d'ajout -->
+          <div class="collaborators-header">
+            <div>
+              <h3>Gestion des collaborateurs</h3>
+              <p class="section-description">Gérez les accès et les utilisateurs de votre workspace</p>
+            </div>
+            <button 
+              pButton 
+              label="Ajouter un collaborateur" 
+              icon="pi pi-plus"
+              class="p-button-sm"
+              (click)="toggleAddCollaboratorForm()">
+            </button>
+          </div>
+
+          <!-- Formulaire d'ajout de collaborateur -->
+          <div class="add-collaborator-form-wrapper" *ngIf="showAddCollaboratorForm">
+            <div class="add-collaborator-form">
+              <div class="form-header">
+                <h4><i class="pi pi-user-plus"></i> Nouveau collaborateur</h4>
+                <button 
+                  type="button" 
+                  class="close-form-btn" 
+                  (click)="toggleAddCollaboratorForm()"
+                  aria-label="Fermer">
+                  <i class="pi pi-times"></i>
+                </button>
+              </div>
+              
+              <form [formGroup]="addCollaboratorForm" (ngSubmit)="onSubmitAddCollaborator()">
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label for="collaborator-email">Email *</label>
+                    <div class="input-wrapper">
+                      <i class="pi pi-envelope input-icon"></i>
+                      <input
+                        pInputText
+                        id="collaborator-email"
+                        formControlName="email"
+                        placeholder="email@example.com"
+                        [class.input-error]="isFieldInvalid('email')"
+                      />
+                    </div>
+                    <small *ngIf="isFieldInvalid('email')" class="error-message">
+                      <i class="pi pi-exclamation-circle"></i>
+                      Email requis et valide
+                    </small>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="collaborator-role">Rôle *</label>
+                    <p-select
+                      id="collaborator-role"
+                      formControlName="role"
+                      [options]="roleOptions"
+                      placeholder="Sélectionnez un rôle"
+                      [style]="{'width': '100%'}"
+                    ></p-select>
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button
+                    pButton
+                    pRipple
+                    type="button"
+                    label="Annuler"
+                    icon="pi pi-times"
+                    (click)="toggleAddCollaboratorForm()"
+                    class="p-button-text p-button-sm"
+                  ></button>
+                  
+                  <button
+                    pButton
+                    pRipple
+                    type="submit"
+                    label="Ajouter"
+                    icon="pi pi-check"
+                    [disabled]="addCollaboratorForm.invalid || isSubmittingCollaborator"
+                    [loading]="isSubmittingCollaborator"
+                    class="p-button-sm"
+                  ></button>
+                </div>
+              </form>
+            </div>
+          </div>
+
           <!-- Chargement des collaborateurs -->
           <div *ngIf="isLoadingCollaborators" class="loading-state-small">
             <i class="pi pi-spin pi-spinner"></i>
@@ -171,27 +260,80 @@
 
           <!-- Liste des collaborateurs -->
           <div *ngIf="!isLoadingCollaborators && collaborators.length > 0">
-            <div class="collaborators-header">
-              <h3>Liste des collaborateurs ({{ collaborators.length }})</h3>
+            <div class="collaborators-count">
+              <i class="pi pi-users"></i>
+              <span>{{ collaborators.length }} collaborateur{{ collaborators.length > 1 ? 's' : '' }}</span>
             </div>
             
             <div class="collaborators-list">
-              <div class="collaborator-card" *ngFor="let collab of collaborators">
-                <div class="collaborator-avatar">
+              <div class="collaborator-card" *ngFor="let collab of collaborators" [class.blocked]="collab.isBlocked">
+                <div class="collaborator-avatar" [class.blocked-avatar]="collab.isBlocked">
                   <i class="pi pi-user"></i>
+                  <span *ngIf="collab.isBlocked" class="blocked-badge">
+                    <i class="pi pi-lock"></i>
+                  </span>
                 </div>
                 <div class="collaborator-info">
                   <div class="collaborator-name">
                     {{ getCollaboratorName(collab) }}
+                    <span *ngIf="collab.id === currentUserId" class="current-user-badge">(Vous)</span>
                   </div>
                   <div class="collaborator-email">{{ collab.email }}</div>
                   <div class="collaborator-date">
                     Membre depuis {{ formatDate(collab.createdAt) }}
                   </div>
                 </div>
-                <span class="role-badge" [attr.data-role]="collab.role">
-                  {{ getRoleLabel(collab.role) }}
-                </span>
+                <div class="collaborator-meta">
+                  <div class="collaborator-badges">
+                    <span class="role-badge" [attr.data-role]="collab.role">
+                      {{ getRoleLabel(collab.role) }}
+                    </span>
+                    <span class="status-badge" [ngClass]="getAccountStatusClass(collab.accountStatus)">
+                      <i class="pi" [ngClass]="{
+                        'pi-check-circle': collab.accountStatus === 'active',
+                        'pi-clock': collab.accountStatus === 'pending',
+                        'pi-ban': collab.accountStatus === 'suspended'
+                      }"></i>
+                      {{ getAccountStatusLabel(collab.accountStatus) }}
+                    </span>
+                  </div>
+                  <div class="collaborator-actions">
+                    <button 
+                      *ngIf="canResendActivationEmail(collab)"
+                      pButton 
+                      icon="pi pi-send" 
+                      class="p-button-rounded p-button-text p-button-sm p-button-info"
+                      pTooltip="Renvoyer l'email d'activation"
+                      tooltipPosition="top"
+                      (click)="onResendActivationEmail(collab)">
+                    </button>
+                    <button 
+                      *ngIf="canBlockUser(collab)"
+                      pButton 
+                      icon="pi pi-ban" 
+                      class="p-button-rounded p-button-text p-button-sm p-button-danger"
+                      pTooltip="Bloquer l'accès"
+                      tooltipPosition="top"
+                      (click)="onBlockUser(collab)">
+                    </button>
+                    <button 
+                      *ngIf="canUnblockUser(collab)"
+                      pButton 
+                      icon="pi pi-unlock" 
+                      class="p-button-rounded p-button-text p-button-sm p-button-success"
+                      pTooltip="Débloquer l'accès"
+                      tooltipPosition="top"
+                      (click)="onUnblockUser(collab)">
+                    </button>
+                    <span 
+                      *ngIf="collab.role === 'admin' && !collab.isBlocked"
+                      class="admin-protection"
+                      pTooltip="Les administrateurs ne peuvent pas être bloqués"
+                      tooltipPosition="top">
+                      <i class="pi pi-shield"></i>
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -199,7 +341,8 @@
           <!-- Aucun collaborateur -->
           <div *ngIf="!isLoadingCollaborators && collaborators.length === 0" class="empty-state">
             <i class="pi pi-users"></i>
-            <p>Aucun collaborateur pour le moment</p>
+            <h4>Aucun collaborateur</h4>
+            <p>Commencez par ajouter des collaborateurs à votre workspace</p>
           </div>
         </div>
       </div>

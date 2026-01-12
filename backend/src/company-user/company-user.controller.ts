@@ -1,8 +1,9 @@
-import { Controller, Get, UseGuards, Param, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Post, Patch, UseGuards, Param, ParseIntPipe, Body } from '@nestjs/common';
 import { CompanyUserService } from './company-user.service';
 import { AuthGuard } from 'src/auth/guards/auth.guard';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorators';
 import * as AuthDecorators from 'src/auth/decorators/current-user.decorators';
+import { CreateCompanyUserDto } from './dto/create-company-user.dto';
 @Controller('company-user')
 export class CompanyUserController {
   constructor(private readonly companyUserService: CompanyUserService) {}
@@ -58,6 +59,74 @@ export class CompanyUserController {
   @Get('company/:companyId/users')
   async getCompanyUsers(@Param('companyId', ParseIntPipe) companyId: number) {
     return this.companyUserService.getUsersByCompany(companyId);
+  }
+
+  /**
+   * Bloque l'accès d'un utilisateur à une company
+   * @param companyId - L'ID de la company
+   * @param userId - L'ID de l'utilisateur à bloquer
+   * @param user - L'utilisateur connecté (extrait du JWT)
+   * @returns Success status
+   */
+  @UseGuards(AuthGuard)
+  @Patch('company/:companyId/user/:userId/block')
+  async blockUserAccess(
+    @Param('companyId', ParseIntPipe) companyId: number,
+    @Param('userId', ParseIntPipe) userId: number,
+    @AuthDecorators.CurrentUser() user: { sub: number },
+  ) {
+    return this.companyUserService.blockUserAccess(companyId, userId, user.sub);
+  }
+
+  /**
+   * Débloque l'accès d'un utilisateur à une company
+   * @param companyId - L'ID de la company
+   * @param userId - L'ID de l'utilisateur à débloquer
+   * @param user - L'utilisateur connecté (extrait du JWT)
+   * @returns Success status
+   */
+  @UseGuards(AuthGuard)
+  @Patch('company/:companyId/user/:userId/unblock')
+  async unblockUserAccess(
+    @Param('companyId', ParseIntPipe) companyId: number,
+    @Param('userId', ParseIntPipe) userId: number,
+    @AuthDecorators.CurrentUser() user: { sub: number },
+  ) {
+    return this.companyUserService.unblockUserAccess(companyId, userId, user.sub);
+  }
+
+  /**
+   * Crée un nouveau collaborateur pour une company
+   * @param companyId - L'ID de la company
+   * @param dto - Les données du nouveau collaborateur
+   * @param user - L'utilisateur connecté (extrait du JWT)
+   * @returns Le nouveau collaborateur créé
+   */
+  @UseGuards(AuthGuard)
+  @Post('company/:companyId/user')
+  async createCompanyUser(
+    @Param('companyId', ParseIntPipe) companyId: number,
+    @Body() dto: CreateCompanyUserDto,
+    @AuthDecorators.CurrentUser() user: { sub: number },
+  ) {
+    return this.companyUserService.createCompanyUser(companyId, dto, user.sub);
+  }
+
+  /**
+   * Renvoie l'email d'activation à un utilisateur en attente
+   * @param companyId - L'ID de la company
+   * @param userId - L'ID de l'utilisateur
+   * @param user - L'utilisateur connecté (extrait du JWT)
+   * @returns Message de confirmation
+   */
+  @UseGuards(AuthGuard)
+  @Post('company/:companyId/user/:userId/resend-activation')
+  async resendActivationEmail(
+    @Param('companyId', ParseIntPipe) companyId: number,
+    @Param('userId', ParseIntPipe) userId: number,
+    @AuthDecorators.CurrentUser() user: { sub: number },
+  ) {
+    return this.companyUserService.resendActivationEmail(companyId, userId, user.sub);
   }
 }
 
