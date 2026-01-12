@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -9,7 +9,8 @@ import { SelectModule } from 'primeng/select';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { FileUploadModule } from 'primeng/fileupload';
 import { StepsModule } from 'primeng/steps';
-import { MenuItem } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
+import { MenuItem, MessageService } from 'primeng/api';
 import { CompanyService } from '../../services/company.service';
 import { Company } from '../../models/company.model';
 
@@ -25,9 +26,13 @@ import { Company } from '../../models/company.model';
     SelectModule,
     InputNumberModule,
     FileUploadModule,
-    StepsModule
+    StepsModule,
+    ToastModule
   ],
+  providers: [MessageService],
   template: `
+    <p-toast position="top-right" [life]="4000"></p-toast>
+    
     <div class="auth-page">
       <div class="onboarding-container">
         <!-- Header -->
@@ -843,6 +848,8 @@ export class OnboardingComponent implements OnInit {
     { label: 'Autre', value: 'autre' }
   ];
 
+  private messageService = inject(MessageService);
+
   constructor(
     private fb: FormBuilder,
     private router: Router,
@@ -987,6 +994,11 @@ export class OnboardingComponent implements OnInit {
       
       if (!company || !company.id) {
         console.error('Aucune entreprise trouvée pour l\'utilisateur');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erreur',
+          detail: 'Aucune entreprise trouvée pour l\'utilisateur'
+        });
         this.isLoading = false;
         return;
       }
@@ -1013,11 +1025,70 @@ export class OnboardingComponent implements OnInit {
         error: (error) => {
           console.error('Error completing onboarding:', error);
           this.isLoading = false;
+          
+          // Mapping des erreurs backend vers des messages en français
+          const errorMessage = this.getErrorMessage(error);
+          
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Erreur',
+            detail: errorMessage
+          });
         }
       });
     } else {
       this.markCurrentStepAsTouched();
     }
+  }
+
+  /**
+   * Mappe les codes d'erreur backend vers des messages en français
+   */
+  private getErrorMessage(error: any): string {
+    // Vérifier si l'erreur contient un code d'erreur spécifique
+    const errorCode = error?.error?.error || error?.error;
+    
+    // Mapping des erreurs métier
+    const errorMessages: { [key: string]: string } = {
+      'COMPANY_SIRET_ALREADY_EXISTS': 'Une company avec un numéro de siret similaire existe déjà',
+      'COMPANY_ALREADY_EXISTS': 'Une company avec un numéro de siret similaire existe déjà', // Fallback pour compatibilité
+      'COMPANY_NOT_FOUND': 'Entreprise non trouvée',
+      'COMPANY_UPDATE_FAILED': 'Erreur lors de la mise à jour de l\'entreprise',
+      'COMPANY_CREATION_FAILED': 'Erreur lors de la création de l\'entreprise',
+      'VALIDATION_ERROR': 'Erreur de validation'
+    };
+
+    // Si on trouve un message spécifique, l'utiliser
+    if (errorCode && errorMessages[errorCode]) {
+      return errorMessages[errorCode];
+    }
+
+    // Gérer les erreurs de validation formatées par le filtre
+    // Le filtre retourne soit un objet simple avec error/message, soit un objet avec errors[]
+    if (error?.error?.message && errorCode) {
+      // Erreur formatée par le filtre (format cohérent)
+      return error.error.message;
+    }
+
+    if (error?.error?.errors && Array.isArray(error.error.errors)) {
+      // Plusieurs erreurs de validation
+      const firstError = error.error.errors[0];
+      return firstError?.message || 'Erreur de validation';
+    }
+
+    // Gérer les erreurs de validation classiques (format class-validator)
+    if (error?.error?.message && Array.isArray(error.error.message)) {
+      // Prendre le premier message d'erreur
+      return error.error.message[0];
+    }
+
+    // Sinon, utiliser le message de l'erreur si disponible
+    if (error?.error?.message && typeof error.error.message === 'string') {
+      return error.error.message;
+    }
+
+    // Message par défaut
+    return 'Une erreur est survenue lors de la soumission du formulaire';
   }
 }
 
