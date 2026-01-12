@@ -2,9 +2,15 @@ import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angula
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
+import { MessageService, ConfirmationService } from 'primeng/api';
+import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { TooltipModule } from 'primeng/tooltip';
+import { RippleModule } from 'primeng/ripple';
 import { CompanyService } from '../../services/company.service';
 import { CompanyUserService, CompanyUser } from '../../services/company-user.service';
 import { AuthService } from '../../services/auth.service';
@@ -18,11 +24,17 @@ import { catchError, finalize } from 'rxjs/operators';
   standalone: true,
   imports: [
     CommonModule, 
+    ReactiveFormsModule,
     ButtonModule, 
+    RippleModule,
     ToastModule,
+    InputTextModule,
+    SelectModule,
+    ConfirmDialogModule,
+    TooltipModule,
     ErrorStateComponent
   ],
-  providers: [MessageService],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './company.component.html',
   styleUrls: ['./company.component.css']
 })
@@ -37,6 +49,18 @@ export class CompanyComponent implements OnInit, OnDestroy {
   isAdmin = false;
   currentUserId: number | null = null;
   activeTab: 'info' | 'collaborators' = 'info';
+  
+  // Formulaire d'ajout de collaborateur
+  addCollaboratorForm!: FormGroup;
+  showAddCollaboratorForm = false;
+  isSubmittingCollaborator = false;
+  
+  // Options de rôles
+  roleOptions = [
+    { label: 'Administrateur', value: 'admin' },
+    { label: 'Membre', value: 'member' },
+    { label: 'Lecteur', value: 'viewer' }
+  ];
 
   private companyService = inject(CompanyService);
   private companyUserService = inject(CompanyUserService);
@@ -44,6 +68,8 @@ export class CompanyComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private messageService = inject(MessageService);
+  private confirmationService = inject(ConfirmationService);
+  private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
   private destroy$ = new Subject<void>();
 
@@ -52,6 +78,12 @@ export class CompanyComponent implements OnInit, OnDestroy {
     if (currentUser) {
       this.currentUserId = currentUser.id;
     }
+
+    // Initialiser le formulaire d'ajout de collaborateur
+    this.addCollaboratorForm = this.fb.group({
+      email: ['', [Validators.required, Validators.email]],
+      role: ['member', Validators.required]
+    });
 
     this.route.params
       .pipe(
@@ -344,5 +376,249 @@ export class CompanyComponent implements OnInit, OnDestroy {
       'autre': 'Autre'
     };
     return labels[category] || category;
+  }
+
+  // Gestion des collaborateurs
+  toggleAddCollaboratorForm(): void {
+    this.showAddCollaboratorForm = !this.showAddCollaboratorForm;
+    if (!this.showAddCollaboratorForm) {
+      this.addCollaboratorForm.reset({ role: 'member' });
+    }
+  }
+
+  onSubmitAddCollaborator(): void {
+    if (this.addCollaboratorForm.invalid || !this.company?.id) {
+      this.addCollaboratorForm.markAllAsTouched();
+      return;
+    }
+
+    this.isSubmittingCollaborator = true;
+    const formValue = this.addCollaboratorForm.value;
+
+    this.companyUserService.createCompanyUser(this.company.id, {
+      email: formValue.email,
+      role: formValue.role
+    })
+      .pipe(
+        takeUntil(this.destroy$),
+        catchError((error) => {
+          console.error('Erreur lors de la création du collaborateur:', error);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Erreur',
+            detail: error.error?.message || 'Impossible de créer le collaborateur'
+          });
+          return of(null);
+        })
+      )
+      .subscribe({
+        next: (newCollaborator) => {
+          this.isSubmittingCollaborator = false;
+          if (newCollaborator) {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Succès',
+              detail: 'Collaborateur ajouté avec succès'
+            });
+            // Rafraîchir la liste des collaborateurs
+            if (this.company?.id) {
+              this.invalidateCollaboratorsCache(this.company.id);
+              this.loadCollaborators(this.company.id);
+            }
+            // Réinitialiser le formulaire
+            this.addCollaboratorForm.reset({ role: 'member' });
+            this.showAddCollaboratorForm = false;
+          }
+        }
+      });
+  }
+
+  canBlockUser(collaborator: CompanyUser): boolean {
+    // Ne peut pas bloquer un admin
+    return collaborator.role !== 'admin' && !collaborator.isBlocked;
+  }
+
+  canUnblockUser(collaborator: CompanyUser): boolean {
+    return collaborator.isBlocked === true;
+  }
+
+  onBlockUser(collaborator: CompanyUser): void {
+    if (!this.company?.id || collaborator.role === 'admin') {
+      return;
+    }
+
+    const companyId = this.company.id;
+
+    this.confirmationService.confirm({
+      message: `Êtes-vous sûr de vouloir bloquer l'accès de ${this.getCollaboratorName(collaborator)} ?`,
+      header: 'Confirmation',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Oui, bloquer',
+      rejectLabel: 'Annuler',
+      accept: () => {
+        this.companyUserService.blockUserAccess(companyId, collaborator.id)
+          .pipe(
+            takeUntil(this.destroy$),
+            catchError((error) => {
+              console.error('Erreur lors du blocage:', error);
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Erreur',
+                detail: 'Impossible de bloquer cet utilisateur'
+              });
+              return of(null);
+            })
+          )
+          .subscribe({
+            next: (response) => {
+              if (response && response.success) {
+                this.messageService.add({
+                  severity: 'success',
+                  summary: 'Succès',
+                  detail: 'Utilisateur bloqué avec succès'
+                });
+                // Rafraîchir la liste
+                if (this.company?.id) {
+                  this.invalidateCollaboratorsCache(this.company.id);
+                  this.loadCollaborators(this.company.id);
+                }
+              }
+            }
+          });
+      }
+    });
+  }
+
+  onUnblockUser(collaborator: CompanyUser): void {
+    if (!this.company?.id) {
+      return;
+    }
+
+    const companyId = this.company.id;
+
+    this.confirmationService.confirm({
+      message: `Êtes-vous sûr de vouloir débloquer l'accès de ${this.getCollaboratorName(collaborator)} ?`,
+      header: 'Confirmation',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Oui, débloquer',
+      rejectLabel: 'Annuler',
+      accept: () => {
+        this.companyUserService.unblockUserAccess(companyId, collaborator.id)
+          .pipe(
+            takeUntil(this.destroy$),
+            catchError((error) => {
+              console.error('Erreur lors du déblocage:', error);
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Erreur',
+                detail: 'Impossible de débloquer cet utilisateur'
+              });
+              return of(null);
+            })
+          )
+          .subscribe({
+            next: (response) => {
+              if (response && response.success) {
+                this.messageService.add({
+                  severity: 'success',
+                  summary: 'Succès',
+                  detail: 'Utilisateur débloqué avec succès'
+                });
+                // Rafraîchir la liste
+                if (this.company?.id) {
+                  this.invalidateCollaboratorsCache(this.company.id);
+                  this.loadCollaborators(this.company.id);
+                }
+              }
+            }
+          });
+      }
+    });
+  }
+
+  private invalidateCollaboratorsCache(companyId: number): void {
+    try {
+      const cacheKey = `company_${companyId}_collaborators`;
+      localStorage.removeItem(cacheKey);
+    } catch (error) {
+      console.error('Erreur lors de l\'invalidation du cache:', error);
+    }
+  }
+
+  onResendActivationEmail(collaborator: CompanyUser): void {
+    if (!this.company?.id) {
+      return;
+    }
+
+    const companyId = this.company.id;
+
+    this.confirmationService.confirm({
+      message: `Voulez-vous renvoyer l'email d'activation à ${collaborator.email} ?`,
+      header: 'Confirmation',
+      icon: 'pi pi-question-circle',
+      acceptLabel: 'Oui, renvoyer',
+      rejectLabel: 'Annuler',
+      accept: () => {
+        this.companyUserService.resendActivationEmail(companyId, collaborator.id)
+          .pipe(
+            takeUntil(this.destroy$),
+            catchError((error) => {
+              console.error('Erreur lors du renvoi de l\'email:', error);
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Erreur',
+                detail: error.error?.message || 'Impossible de renvoyer l\'email d\'activation'
+              });
+              return of(null);
+            })
+          )
+          .subscribe({
+            next: (response) => {
+              if (response) {
+                this.messageService.add({
+                  severity: 'success',
+                  summary: 'Succès',
+                  detail: response.message || 'Email d\'activation renvoyé avec succès'
+                });
+              }
+            }
+          });
+      }
+    });
+  }
+
+  canResendActivationEmail(collaborator: CompanyUser): boolean {
+    return collaborator.accountStatus === 'pending' && !collaborator.isBlocked;
+  }
+
+  getAccountStatusLabel(status?: string): string {
+    switch (status) {
+      case 'active':
+        return 'Actif';
+      case 'pending':
+        return 'En attente';
+      case 'suspended':
+        return 'Suspendu';
+      default:
+        return 'Inconnu';
+    }
+  }
+
+  getAccountStatusClass(status?: string): string {
+    switch (status) {
+      case 'active':
+        return 'status-active';
+      case 'pending':
+        return 'status-pending';
+      case 'suspended':
+        return 'status-suspended';
+      default:
+        return 'status-unknown';
+    }
+  }
+
+  isFieldInvalid(fieldName: string): boolean {
+    const field = this.addCollaboratorForm.get(fieldName);
+    return !!(field && field.invalid && (field.dirty || field.touched));
   }
 }

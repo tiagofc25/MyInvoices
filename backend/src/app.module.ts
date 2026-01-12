@@ -37,6 +37,7 @@ import { UserRolesModule } from './user-roles/user-roles.module';
 import { InfoModule } from './info/info.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { CompanyUserModule } from './company-user/company-user.module';
+import { MailModule } from './mail/mail.module';
 import { S3Module } from './s3/s3.module';
 
 @Module({
@@ -94,6 +95,7 @@ import { S3Module } from './s3/s3.module';
     UserRolesModule,
     OnboardingModule,
     CompanyUserModule,
+    MailModule,
   ],
   controllers: [AppController],
   providers: [AppService],

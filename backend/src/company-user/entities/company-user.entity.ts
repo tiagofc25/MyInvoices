@@ -29,6 +29,9 @@ export class CompanyUser {
   })
   role: CompanyUserRole;
 
+  @Column({ type: 'boolean', default: false })
+  is_blocked: boolean;
+
   @CreateDateColumn()
   created_at: Date;
 
