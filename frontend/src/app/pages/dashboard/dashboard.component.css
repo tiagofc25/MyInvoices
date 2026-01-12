@@ -1,0 +1,192 @@
+.dashboard {
+  animation: fadeIn 0.4s ease;
+}
+
+@keyframes fadeIn {
+  from { 
+    opacity: 0; 
+    transform: translateY(20px); 
+  }
+  to { 
+    opacity: 1; 
+    transform: translateY(0); 
+  }
+}
+
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+}
+
+.page-title {
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: var(--gray-800);
+  margin: 0 0 4px 0;
+}
+
+.page-subtitle {
+  font-size: 0.9375rem;
+  color: var(--gray-500);
+  margin: 0;
+}
+
+/* Bento Grid Layout */
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 24px;
+  animation: staggerIn 0.6s ease;
+}
+
+@keyframes staggerIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Skeleton Specific Styles */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    #f0f0f0 0%,
+    #e0e0e0 20%,
+    #f0f0f0 40%,
+    #f0f0f0 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 8px;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-invoice-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  background-color: var(--gray-50);
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.skeleton-invoice-info {
+  height: 40px;
+  width: 60%;
+}
+
+.skeleton-invoice-amount {
+  height: 20px;
+  width: 80px;
+}
+
+.skeleton-revenue-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  margin-bottom: 24px;
+}
+
+.revenue-item {
+  text-align: center;
+}
+
+.skeleton-revenue-label {
+  height: 16px;
+  width: 150px;
+  margin: 0 auto 12px;
+}
+
+.skeleton-revenue-amount {
+  height: 48px;
+  width: 180px;
+  margin: 0 auto 12px;
+}
+
+.skeleton-revenue-desc {
+  height: 14px;
+  width: 120px;
+  margin: 0 auto;
+}
+
+.skeleton-collaborator-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background-color: var(--gray-50);
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.skeleton-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.skeleton-collab-info {
+  height: 40px;
+  flex: 1;
+}
+
+.skeleton-client-item {
+  padding: 12px;
+  background-color: var(--gray-50);
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.skeleton-client-info {
+  height: 40px;
+  width: 100%;
+}
+
+.products-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0;
+}
+
+.skeleton-products-desc {
+  height: 20px;
+  width: 180px;
+}
+
+.skeleton-products-action {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .bento-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .page-title {
+    font-size: 1.5rem;
+  }
+
+  .skeleton-revenue-stats {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+

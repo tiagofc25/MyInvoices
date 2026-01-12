@@ -1,130 +1,99 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { CardModule } from 'primeng/card';
+import { Router } from '@angular/router';
+import { DashboardService } from '../../services/dashboard.service';
+import { CompanyService } from '../../services/company.service';
+import { DashboardStats } from '../../models/dashboard.model';
+
+import { SkeletonCardComponent } from '../../components/dashboard/skeleton-card/skeleton-card.component';
+import { InvoiceCardComponent } from '../../components/dashboard/invoice-card/invoice-card.component';
+import { RevenueCardComponent } from '../../components/dashboard/revenue-card/revenue-card.component';
+import { CollaboratorsCardComponent } from '../../components/dashboard/collaborators-card/collaborators-card.component';
+import { ClientsCardComponent } from '../../components/dashboard/clients-card/clients-card.component';
+import { ProductsCardComponent } from '../../components/dashboard/products-card/products-card.component';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, CardModule],
-  template: `
-    <div class="dashboard">
-      <h1 class="page-title">Dashboard</h1>
-      <p class="page-subtitle">Bienvenue sur votre tableau de bord</p>
-
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-icon" style="background-color: var(--primary-100); color: var(--primary-600);">
-            <i class="pi pi-file"></i>
-          </div>
-          <div class="stat-content">
-            <span class="stat-value">24</span>
-            <span class="stat-label">Factures ce mois</span>
-          </div>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-icon" style="background-color: #e8f5e9; color: #4caf50;">
-            <i class="pi pi-check-circle"></i>
-          </div>
-          <div class="stat-content">
-            <span class="stat-value">18</span>
-            <span class="stat-label">Factures payées</span>
-          </div>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-icon" style="background-color: #fff3e0; color: #ff9800;">
-            <i class="pi pi-clock"></i>
-          </div>
-          <div class="stat-content">
-            <span class="stat-value">6</span>
-            <span class="stat-label">En attente</span>
-          </div>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-icon" style="background-color: #e3f2fd; color: #2196f3;">
-            <i class="pi pi-euro"></i>
-          </div>
-          <div class="stat-content">
-            <span class="stat-value">12,450€</span>
-            <span class="stat-label">Chiffre d'affaires</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  `,
-  styles: [`
-    .dashboard {
-      animation: fadeIn 0.3s ease;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .page-title {
-      font-size: 1.75rem;
-      font-weight: 600;
-      color: var(--gray-800);
-      margin: 0 0 4px 0;
-    }
-
-    .page-subtitle {
-      font-size: 0.9375rem;
-      color: var(--gray-500);
-      margin: 0 0 32px 0;
-    }
-
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 20px;
-    }
-
-    .stat-card {
-      background: #ffffff;
-      border-radius: 12px;
-      padding: 24px;
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      border: 1px solid var(--gray-200);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .stat-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    }
-
-    .stat-icon {
-      width: 52px;
-      height: 52px;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.25rem;
-    }
-
-    .stat-content {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .stat-value {
-      font-size: 1.5rem;
-      font-weight: 600;
-      color: var(--gray-800);
-    }
-
-    .stat-label {
-      font-size: 0.875rem;
-      color: var(--gray-500);
-    }
-  `]
+  imports: [
+    CommonModule,
+    SkeletonCardComponent,
+    InvoiceCardComponent,
+    RevenueCardComponent,
+    CollaboratorsCardComponent,
+    ClientsCardComponent,
+    ProductsCardComponent
+  ],
+  templateUrl: './dashboard.component.html',
+  styleUrls: ['./dashboard.component.css']
 })
-export class DashboardComponent {}
+export class DashboardComponent implements OnInit {
+  private dashboardService = inject(DashboardService);
+  private companyService = inject(CompanyService);
+  private router = inject(Router);
 
+  // Signals pour l'état réactif
+  stats = signal<DashboardStats | null>(null);
+  loading = signal<boolean>(true);
+
+  // Computed signals pour les valeurs dérivées
+  potentialRevenue = computed(() => {
+    const currentStats = this.stats();
+    if (!currentStats) return 0;
+    return currentStats.pendingInvoices.reduce((sum, invoice) => sum + invoice.amount, 0);
+  });
+
+  revenueEvolution = computed(() => {
+    const currentStats = this.stats();
+    if (!currentStats || !currentStats.previousMonthRevenue || currentStats.previousMonthRevenue === 0) {
+      return null;
+    }
+    return ((currentStats.monthlyRevenue - currentStats.previousMonthRevenue) / currentStats.previousMonthRevenue) * 100;
+  });
+
+  ngOnInit(): void {
+    this.loadDashboardData();
+  }
+
+  loadDashboardData(): void {
+    this.loading.set(true);
+    this.stats.set(null); // Reset stats pour éviter l'affichage de données obsolètes
+    
+    const company = this.companyService.getCurrentCompanyFromStorage();
+    
+    if (!company || !company.id) {
+      console.error('Aucune entreprise trouvée dans le localStorage');
+      this.loading.set(false);
+      return;
+    }
+    
+    this.dashboardService.getDashboardStats(company.id).subscribe({
+      next: (data) => {
+        console.log('Dashboard data loaded:', data);
+        this.stats.set(data);
+        this.loading.set(false);
+      },
+      error: (error) => {
+        console.error('Erreur lors du chargement des données du dashboard:', error);
+        this.loading.set(false);
+        this.stats.set(null);
+      }
+    });
+  }
+
+  navigateToInvoices(filter?: string): void {
+    this.router.navigate(['/invoices'], { queryParams: { status: filter } });
+  }
+
+  navigateToCollaborators(): void {
+    this.router.navigate(['/company']);
+  }
+
+  navigateToProducts(): void {
+    this.router.navigate(['/products']);
+  }
+
+  navigateToClients(): void {
+    this.router.navigate(['/clients']);
+  }
+}

@@ -37,6 +37,7 @@ import { UserRolesModule } from './user-roles/user-roles.module';
 import { InfoModule } from './info/info.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { CompanyUserModule } from './company-user/company-user.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 import { MailModule } from './mail/mail.module';
 import { S3Module } from './s3/s3.module';
 
@@ -44,6 +45,7 @@ import { S3Module } from './s3/s3.module';
   imports: [
     InfoModule,
     InvoiceModule,
+    DashboardModule,
     S3Module,
     ConfigModule.forRoot({
       isGlobal: true,
