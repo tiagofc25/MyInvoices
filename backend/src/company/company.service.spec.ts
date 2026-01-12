@@ -6,6 +6,7 @@ import { Company } from './entities/company.entity';
 import { CreateCompanyDto, LegalForm } from './dto/create-company.dto';
 import { UpdateCompanyDto } from './dto/update-company.dto';
 import { CompanyNotFoundException, CompanyAlreadyExistsException } from './exceptions/company.exceptions';
+import { S3Service } from '../s3/s3.service';
 
 
 type MockRepository<T extends ObjectLiteral> = {
@@ -25,6 +26,17 @@ const createMockRepository = (): MockRepository<Company> => ({
   update: jest.fn(),
   delete: jest.fn(),
 });
+
+const mockS3Service = {
+  uploadFile: jest.fn(),
+  uploadCompanyLogo: jest.fn(),
+  uploadProfilePhoto: jest.fn(),
+  getFile: jest.fn(),
+  deleteFile: jest.fn(),
+  fileExists: jest.fn(),
+  getSignedUrl: jest.fn(),
+  extractKeyFromUrl: jest.fn(),
+};
 
 describe('CompanyService', () => {
   let service: CompanyService;
@@ -49,9 +61,10 @@ describe('CompanyService', () => {
     phone_number: '0612345678',
     logo_url: 'https://example.com/logo.png',
     activity_category: 'IT Services',
+    status: 'onboarding_pending' as any,
     created_at: new Date(),
     updated_at: new Date(),
-    users: [],
+    company_users: [],
     clients: [],
     payment_methods: [],
     invoices: [],
@@ -76,6 +89,10 @@ describe('CompanyService', () => {
         {
           provide: getRepositoryToken(Company),
           useFactory: createMockRepository,
+        },
+        {
+          provide: S3Service,
+          useValue: mockS3Service,
         },
       ],
     }).compile();
@@ -120,6 +137,21 @@ describe('CompanyService', () => {
       });
       expect(companyRepository.create).not.toHaveBeenCalled();
       expect(companyRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('should include COMPANY_SIRET_ALREADY_EXISTS error code in the exception', async () => {
+      companyRepository.findOne.mockResolvedValue(mockCompany);
+
+      try {
+        await service.create(createCompanyDto);
+      } catch (error) {
+        expect(error).toBeInstanceOf(CompanyAlreadyExistsException);
+        expect(error.getResponse()).toMatchObject({
+          error: 'COMPANY_SIRET_ALREADY_EXISTS',
+          message: `A company with SIRET ${createCompanyDto.siret} already exists`,
+          statusCode: 400,
+        });
+      }
     });
   });
 
@@ -205,6 +237,55 @@ describe('CompanyService', () => {
       expect(result.name).toBe('Updated Company Name');
     });
 
+    it('should upload logo file when file is provided', async () => {
+      const updateDto: UpdateCompanyDto = { name: 'Updated Company Name' };
+      const updatedCompany: Company = { 
+        ...mockCompany, 
+        name: 'Updated Company Name',
+        logo_url: 'https://example.com/logo-uploaded.jpg',
+      };
+      
+      // Créer un faux fichier image
+      const fakeFile = {
+        buffer: Buffer.from('fake-image-data'),
+        mimetype: 'image/jpeg',
+        originalname: 'logo.jpg',
+      };
+
+      const uploadedUrl = 'https://example.com/logo-uploaded.jpg';
+      mockS3Service.uploadCompanyLogo.mockResolvedValue(uploadedUrl);
+
+      companyRepository.findOne.mockResolvedValue(mockCompany);
+      companyRepository.save.mockResolvedValue(updatedCompany);
+
+      const result = await service.update(1, updateDto, fakeFile);
+
+      expect(mockS3Service.uploadCompanyLogo).toHaveBeenCalledWith(
+        1,
+        fakeFile.buffer,
+        fakeFile.mimetype,
+        fakeFile.originalname,
+      );
+      expect(mockS3Service.uploadCompanyLogo).toHaveBeenCalledTimes(1);
+      expect(companyRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({ logo_url: uploadedUrl }),
+      );
+      expect(result.logo_url).toBe(uploadedUrl);
+    });
+
+    it('should not upload logo when no file is provided', async () => {
+      const updateDto: UpdateCompanyDto = { name: 'Updated Company Name' };
+      const updatedCompany: Company = { ...mockCompany, name: 'Updated Company Name' };
+
+      companyRepository.findOne.mockResolvedValue(mockCompany);
+      companyRepository.save.mockResolvedValue(updatedCompany);
+
+      const result = await service.update(1, updateDto);
+
+      expect(mockS3Service.uploadCompanyLogo).not.toHaveBeenCalled();
+      expect(result.name).toBe('Updated Company Name');
+    });
+
     it('should update multiple fields at once', async () => {
       const updateDto: UpdateCompanyDto = {
         name: 'New Name',
@@ -247,6 +328,25 @@ describe('CompanyService', () => {
       expect(result.name).toBe('Only Name Updated');
       expect(result.email).toBe(mockCompany.email);
       expect(result.siret).toBe(mockCompany.siret);
+    });
+
+    it('should exclude SIRET from update (SIRET not allowed in UpdateDto)', async () => {
+      const updateDto: UpdateCompanyDto = { 
+        name: 'Updated Name',
+        email: 'updated@company.fr'
+      };
+      
+      const originalCompany = { ...mockCompany };
+      companyRepository.findOne.mockResolvedValue(originalCompany);
+      companyRepository.save.mockImplementation((company) => Promise.resolve(company));
+
+      const result = await service.update(1, updateDto);
+
+      // Le SIRET ne doit pas être modifié (il reste l'original)
+      expect(result.siret).toBe(mockCompany.siret);
+      // Le nom et l'email doivent être mis à jour
+      expect(result.name).toBe('Updated Name');
+      expect(result.email).toBe('updated@company.fr');
     });
   });
 

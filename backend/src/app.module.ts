@@ -38,12 +38,15 @@ import { InfoModule } from './info/info.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { CompanyUserModule } from './company-user/company-user.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { MailModule } from './mail/mail.module';
+import { S3Module } from './s3/s3.module';
 
 @Module({
   imports: [
     InfoModule,
     InvoiceModule,
     DashboardModule,
+    S3Module,
     ConfigModule.forRoot({
       isGlobal: true,
       load: [config],
@@ -94,6 +97,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
     UserRolesModule,
     OnboardingModule,
     CompanyUserModule,
+    MailModule,
   ],
   controllers: [AppController],
   providers: [AppService],

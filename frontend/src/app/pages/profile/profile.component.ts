@@ -5,11 +5,12 @@ import { ButtonModule } from 'primeng/button';
 import { ProfileService } from '../../services/profile.service';
 import { Profile } from '../../models/profile.model';
 import { Subscription, filter } from 'rxjs';
+import { ChangePasswordDialogComponent } from './change-password-dialog/change-password-dialog.component';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, RouterModule, ButtonModule],
+  imports: [CommonModule, RouterModule, ButtonModule, ChangePasswordDialogComponent],
   template: `
     <div class="profile-page">
       <div class="page-header">
@@ -69,10 +70,15 @@ import { Subscription, filter } from 'rxjs';
 
         <div class="info-section">
           <h3 class="section-title">Sécurité</h3>
-          <button pButton label="Changer le mot de passe" icon="pi pi-lock" class="p-button-text"></button>
+          <button pButton label="Changer le mot de passe" icon="pi pi-lock" class="p-button-text" (click)="showChangePasswordDialog = true"></button>
         </div>
       </div>
     </div>
+
+    <app-change-password-dialog 
+      [(visible)]="showChangePasswordDialog"
+      (passwordChanged)="onPasswordChanged()">
+    </app-change-password-dialog>
   `,
   styles: [`
     .profile-page {
@@ -195,6 +201,7 @@ import { Subscription, filter } from 'rxjs';
 export class ProfileComponent implements OnInit, OnDestroy {
   profile: Profile | null = null;
   isLoading = false;
+  showChangePasswordDialog = false;
   private profileService = inject(ProfileService);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
@@ -269,6 +276,12 @@ export class ProfileComponent implements OnInit, OnDestroy {
     } else {
       return `${totalMonths} mois`;
     }
+  }
+
+  onPasswordChanged(): void {
+    this.showChangePasswordDialog = false;
+    // Optionnel: afficher une notification de succès
+    console.log('Mot de passe changé avec succès');
   }
 }
 

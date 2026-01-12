@@ -6,6 +6,7 @@ import { ProfileService } from './profile.service';
 import { Profile } from './entities/profile.entity';
 import { CreateProfileDto } from './dto/create-profile.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { S3Service } from '../s3/s3.service';
 
 type MockRepository<T> = {
   find: jest.Mock;
@@ -22,6 +23,17 @@ const createMockRepository = <T>(): MockRepository<T> => ({
   save: jest.fn(),
   delete: jest.fn(),
 });
+
+const mockS3Service = {
+  uploadFile: jest.fn(),
+  uploadCompanyLogo: jest.fn(),
+  uploadProfilePhoto: jest.fn(),
+  getFile: jest.fn(),
+  deleteFile: jest.fn(),
+  fileExists: jest.fn(),
+  getSignedUrl: jest.fn(),
+  extractKeyFromUrl: jest.fn(),
+};
 
 describe('ProfileService', () => {
   let service: ProfileService;
@@ -58,6 +70,10 @@ describe('ProfileService', () => {
         {
           provide: getRepositoryToken(Profile),
           useFactory: createMockRepository,
+        },
+        {
+          provide: S3Service,
+          useValue: mockS3Service,
         },
       ],
     }).compile();
@@ -178,6 +194,54 @@ describe('ProfileService', () => {
       );
       expect(result.first_name).toBe('Jane');
       expect(result.last_name).toBe('Smith');
+    });
+
+    it('should upload profile picture when file is provided', async () => {
+      const updateDto: UpdateProfileDto = { first_name: 'Jane' };
+      const updatedProfile: Profile = { 
+        ...mockProfile, 
+        first_name: 'Jane',
+        profile_picture: 'https://example.com/profile-uploaded.jpg',
+      };
+      
+      // Créer un faux fichier image
+      const fakeFile = {
+        buffer: Buffer.from('fake-image-data'),
+        mimetype: 'image/jpeg',
+        originalname: 'profile.jpg',
+      };
+
+      const uploadedUrl = 'https://example.com/profile-uploaded.jpg';
+      mockS3Service.uploadFile.mockResolvedValue(uploadedUrl);
+
+      profileRepository.findOne.mockResolvedValue(mockProfile);
+      profileRepository.save.mockResolvedValue(updatedProfile);
+
+      const result = await service.update(1, updateDto, fakeFile);
+
+      expect(mockS3Service.uploadFile).toHaveBeenCalledWith(
+        expect.stringContaining('groupe_07/profil/1_'),
+        fakeFile.buffer,
+        fakeFile.mimetype,
+      );
+      expect(mockS3Service.uploadFile).toHaveBeenCalledTimes(1);
+      expect(profileRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({ profile_picture: uploadedUrl }),
+      );
+      expect(result.profile_picture).toBe(uploadedUrl);
+    });
+
+    it('should not upload profile picture when no file is provided', async () => {
+      const updateDto: UpdateProfileDto = { first_name: 'Jane' };
+      const updatedProfile: Profile = { ...mockProfile, first_name: 'Jane' };
+
+      profileRepository.findOne.mockResolvedValue(mockProfile);
+      profileRepository.save.mockResolvedValue(updatedProfile);
+
+      const result = await service.update(1, updateDto);
+
+      expect(mockS3Service.uploadFile).not.toHaveBeenCalled();
+      expect(result.first_name).toBe('Jane');
     });
 
     it('should update multiple fields at once', async () => {

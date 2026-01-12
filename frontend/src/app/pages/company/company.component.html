@@ -1,0 +1,352 @@
+<p-toast></p-toast>
+<div class="company-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Entreprise</h1>
+      <p class="page-subtitle">Informations de votre entreprise</p>
+    </div>
+  </div>
+
+  <!-- État de chargement -->
+  <div class="info-card" *ngIf="isLoading">
+    <div class="loading-state">
+      <i class="pi pi-spin pi-spinner"></i>
+      <p>Chargement des informations...</p>
+    </div>
+  </div>
+
+  <!-- État d'erreur -->
+  <div class="info-card" *ngIf="hasError && !isLoading">
+    <app-error-state 
+      [title]="errorTitle"
+      [message]="errorMessage">
+    </app-error-state>
+  </div>
+
+  <!-- Tabs de contenu -->
+  <div *ngIf="company && !isLoading && !hasError" class="tabs-container">
+    <!-- Tabs Navigation -->
+    <div class="tabs-nav">
+      <button 
+        class="tab-button" 
+        [class.active]="activeTab === 'info'"
+        (click)="activeTab = 'info'">
+        <i class="pi pi-building"></i>
+        <span>Informations</span>
+      </button>
+      <button 
+        class="tab-button" 
+        [class.active]="activeTab === 'collaborators'"
+        (click)="activeTab = 'collaborators'">
+        <i class="pi pi-users"></i>
+        <span>Collaborateurs</span>
+      </button>
+    </div>
+
+    <!-- Tab Content -->
+    <div class="tabs-content">
+      <!-- Onglet Informations -->
+      <div *ngIf="activeTab === 'info'" class="tab-panel">
+        <div class="info-header">
+          <div class="company-avatar" *ngIf="company.logo_url" [style.background-image]="'url(' + company.logo_url + ')'">
+          </div>
+          <div class="company-avatar" *ngIf="!company.logo_url">
+            <i class="pi pi-building"></i>
+          </div>
+          <div class="company-main-info">
+            <h2>{{ company.name }}</h2>
+            <p>{{ company.legal_form || 'Forme juridique non renseignée' }}</p>
+          </div>
+          <button 
+            *ngIf="isAdmin" 
+            pButton 
+            label="Modifier" 
+            icon="pi pi-pencil" 
+            class="p-button-outlined p-button-sm"
+            (click)="onEdit()">
+          </button>
+        </div>
+
+        <div class="info-section">
+          <h3 class="section-title">Informations légales</h3>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-label">SIRET</span>
+              <span class="info-value">{{ company.siret || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Capital social</span>
+              <span class="info-value">{{ formatCapital(company.capital) }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">N° TVA Intracommunautaire</span>
+              <span class="info-value">{{ company.tva_intracom || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">RCS</span>
+              <span class="info-value">{{ company.rcs || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Ville RCS</span>
+              <span class="info-value">{{ company.rcs_city || '-' }}</span>
+            </div>
+            <div class="info-item" *ngIf="company.rm">
+              <span class="info-label">Répertoire des Métiers (RM)</span>
+              <span class="info-value">{{ company.rm }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-section">
+          <h3 class="section-title">Coordonnées</h3>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-label">Adresse</span>
+              <span class="info-value">{{ getFullAddress() }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Email</span>
+              <span class="info-value">{{ company.email || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Téléphone</span>
+              <span class="info-value">{{ company.phone_number || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Pays</span>
+              <span class="info-value">{{ company.country || '-' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-section">
+          <h3 class="section-title">Activité</h3>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-label">Catégorie d'activité</span>
+              <span class="info-value">{{ getActivityCategoryLabel(company.activity_category) }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Statut</span>
+              <span class="info-value">
+                <span class="status-badge" [attr.data-status]="company.status">
+                  {{ getStatusLabel(company.status) }}
+                </span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-section">
+          <h3 class="section-title">Informations système</h3>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-label">Créée le</span>
+              <span class="info-value">{{ formatDate(company.created_at) }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Dernière modification</span>
+              <span class="info-value">{{ formatDate(company.updated_at) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Onglet Collaborateurs -->
+      <div *ngIf="activeTab === 'collaborators'" class="tab-panel">
+        <p-confirmDialog></p-confirmDialog>
+        
+        <!-- Message pour les non-admins -->
+        <div *ngIf="!isAdmin" class="access-denied">
+          <i class="pi pi-lock"></i>
+          <h3>Accès restreint</h3>
+          <p>Vous devez être administrateur pour accéder à cette section.</p>
+        </div>
+
+        <!-- Contenu pour les admins -->
+        <div *ngIf="isAdmin">
+          <!-- Header avec bouton d'ajout -->
+          <div class="collaborators-header">
+            <div>
+              <h3>Gestion des collaborateurs</h3>
+              <p class="section-description">Gérez les accès et les utilisateurs de votre workspace</p>
+            </div>
+            <button 
+              pButton 
+              label="Ajouter un collaborateur" 
+              icon="pi pi-plus"
+              class="p-button-sm"
+              (click)="toggleAddCollaboratorForm()">
+            </button>
+          </div>
+
+          <!-- Formulaire d'ajout de collaborateur -->
+          <div class="add-collaborator-form-wrapper" *ngIf="showAddCollaboratorForm">
+            <div class="add-collaborator-form">
+              <div class="form-header">
+                <h4><i class="pi pi-user-plus"></i> Nouveau collaborateur</h4>
+                <button 
+                  type="button" 
+                  class="close-form-btn" 
+                  (click)="toggleAddCollaboratorForm()"
+                  aria-label="Fermer">
+                  <i class="pi pi-times"></i>
+                </button>
+              </div>
+              
+              <form [formGroup]="addCollaboratorForm" (ngSubmit)="onSubmitAddCollaborator()">
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label for="collaborator-email">Email *</label>
+                    <div class="input-wrapper">
+                      <i class="pi pi-envelope input-icon"></i>
+                      <input
+                        pInputText
+                        id="collaborator-email"
+                        formControlName="email"
+                        placeholder="email@example.com"
+                        [class.input-error]="isFieldInvalid('email')"
+                      />
+                    </div>
+                    <small *ngIf="isFieldInvalid('email')" class="error-message">
+                      <i class="pi pi-exclamation-circle"></i>
+                      Email requis et valide
+                    </small>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="collaborator-role">Rôle *</label>
+                    <p-select
+                      id="collaborator-role"
+                      formControlName="role"
+                      [options]="roleOptions"
+                      placeholder="Sélectionnez un rôle"
+                      [style]="{'width': '100%'}"
+                    ></p-select>
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button
+                    pButton
+                    pRipple
+                    type="button"
+                    label="Annuler"
+                    icon="pi pi-times"
+                    (click)="toggleAddCollaboratorForm()"
+                    class="p-button-text p-button-sm"
+                  ></button>
+                  
+                  <button
+                    pButton
+                    pRipple
+                    type="submit"
+                    label="Ajouter"
+                    icon="pi pi-check"
+                    [disabled]="addCollaboratorForm.invalid || isSubmittingCollaborator"
+                    [loading]="isSubmittingCollaborator"
+                    class="p-button-sm"
+                  ></button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Chargement des collaborateurs -->
+          <div *ngIf="isLoadingCollaborators" class="loading-state-small">
+            <i class="pi pi-spin pi-spinner"></i>
+            <p>Chargement des collaborateurs...</p>
+          </div>
+
+          <!-- Liste des collaborateurs -->
+          <div *ngIf="!isLoadingCollaborators && collaborators.length > 0">
+            <div class="collaborators-count">
+              <i class="pi pi-users"></i>
+              <span>{{ collaborators.length }} collaborateur{{ collaborators.length > 1 ? 's' : '' }}</span>
+            </div>
+            
+            <div class="collaborators-list">
+              <div class="collaborator-card" *ngFor="let collab of collaborators" [class.blocked]="collab.isBlocked">
+                <div class="collaborator-avatar" [class.blocked-avatar]="collab.isBlocked">
+                  <i class="pi pi-user"></i>
+                  <span *ngIf="collab.isBlocked" class="blocked-badge">
+                    <i class="pi pi-lock"></i>
+                  </span>
+                </div>
+                <div class="collaborator-info">
+                  <div class="collaborator-name">
+                    {{ getCollaboratorName(collab) }}
+                    <span *ngIf="collab.id === currentUserId" class="current-user-badge">(Vous)</span>
+                  </div>
+                  <div class="collaborator-email">{{ collab.email }}</div>
+                  <div class="collaborator-date">
+                    Membre depuis {{ formatDate(collab.createdAt) }}
+                  </div>
+                </div>
+                <div class="collaborator-meta">
+                  <div class="collaborator-badges">
+                    <span class="role-badge" [attr.data-role]="collab.role">
+                      {{ getRoleLabel(collab.role) }}
+                    </span>
+                    <span class="status-badge" [ngClass]="getAccountStatusClass(collab.accountStatus)">
+                      <i class="pi" [ngClass]="{
+                        'pi-check-circle': collab.accountStatus === 'active',
+                        'pi-clock': collab.accountStatus === 'pending',
+                        'pi-ban': collab.accountStatus === 'suspended'
+                      }"></i>
+                      {{ getAccountStatusLabel(collab.accountStatus) }}
+                    </span>
+                  </div>
+                  <div class="collaborator-actions">
+                    <button 
+                      *ngIf="canResendActivationEmail(collab)"
+                      pButton 
+                      icon="pi pi-send" 
+                      class="p-button-rounded p-button-text p-button-sm p-button-info"
+                      pTooltip="Renvoyer l'email d'activation"
+                      tooltipPosition="top"
+                      (click)="onResendActivationEmail(collab)">
+                    </button>
+                    <button 
+                      *ngIf="canBlockUser(collab)"
+                      pButton 
+                      icon="pi pi-ban" 
+                      class="p-button-rounded p-button-text p-button-sm p-button-danger"
+                      pTooltip="Bloquer l'accès"
+                      tooltipPosition="top"
+                      (click)="onBlockUser(collab)">
+                    </button>
+                    <button 
+                      *ngIf="canUnblockUser(collab)"
+                      pButton 
+                      icon="pi pi-unlock" 
+                      class="p-button-rounded p-button-text p-button-sm p-button-success"
+                      pTooltip="Débloquer l'accès"
+                      tooltipPosition="top"
+                      (click)="onUnblockUser(collab)">
+                    </button>
+                    <span 
+                      *ngIf="collab.role === 'admin' && !collab.isBlocked"
+                      class="admin-protection"
+                      pTooltip="Les administrateurs ne peuvent pas être bloqués"
+                      tooltipPosition="top">
+                      <i class="pi pi-shield"></i>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Aucun collaborateur -->
+          <div *ngIf="!isLoadingCollaborators && collaborators.length === 0" class="empty-state">
+            <i class="pi pi-users"></i>
+            <h4>Aucun collaborateur</h4>
+            <p>Commencez par ajouter des collaborateurs à votre workspace</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

@@ -5,6 +5,7 @@ import { ConsoleLogger, ValidationPipe } from '@nestjs/common';
 import { requestLogMiddleware } from './utils/requestLog.middleware';
 import cookieParser from 'cookie-parser';
 import { ConfigService } from '@nestjs/config';
+import { ValidationExceptionFilter } from './filters/validation-exception.filter';
 
 async function bootstrap() {
  const app = await NestFactory.create(AppModule, {
@@ -42,6 +43,9 @@ async function bootstrap() {
     forbidNonWhitelisted: true,
     transform: true,
   }));
+
+  // Enregistrer le filtre d'exception global pour les erreurs de validation
+  app.useGlobalFilters(new ValidationExceptionFilter());
   
   const port = 3000;
   await app.listen(port);

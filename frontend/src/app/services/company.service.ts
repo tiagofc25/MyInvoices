@@ -90,6 +90,7 @@ export class CompanyService {
    * Récupère l'entreprise actuelle de l'utilisateur connecté
    * Utilise l'API pour récupérer les companies où l'utilisateur est admin
    * et retourne la première company trouvée (ou celle stockée en localStorage)
+   * Pour les viewers qui ont sélectionné une entreprise, utilise le localStorage
    * @returns Observable<Company | null>
    */
   getCurrentCompany(): Observable<Company | null> {
@@ -104,6 +105,20 @@ export class CompanyService {
           
           return currentCompany;
         }
+        
+        // Si aucune entreprise admin trouvée, utiliser celle du localStorage
+        // (utile pour les viewers qui ont sélectionné une entreprise)
+        const companyJson = localStorage.getItem('currentCompany');
+        if (companyJson) {
+          try {
+            const company = JSON.parse(companyJson);
+            return company;
+          } catch (parseError) {
+            console.error('Erreur lors du parsing du localStorage:', parseError);
+            return null;
+          }
+        }
+        
         return null;
       }),
       catchError((error) => {
@@ -130,10 +145,29 @@ export class CompanyService {
    * Met à jour une entreprise existante
    * @param id - L'ID de l'entreprise à mettre à jour
    * @param companyData - Les données de l'entreprise à mettre à jour
+   * @param logoFile - Fichier de logo (optionnel)
    * @returns Observable<Company> - L'entreprise mise à jour
    */
-  updateCompanyById(id: number, companyData: Partial<Company>): Observable<Company> {
-    return this.http.patch<Company>(`${this.API_URL}/${id}`, companyData).pipe(
+  updateCompanyById(id: number, companyData: Partial<Company>, logoFile?: File): Observable<Company> {
+    const formData = new FormData();
+    
+    // Ajouter tous les champs du companyData au FormData
+    Object.keys(companyData).forEach(key => {
+      const value = companyData[key as keyof Company];
+      if (value !== undefined && value !== null && value !== '') {
+        // Ne pas inclure logo_url si on a un fichier à uploader
+        if (key !== 'logo_url' || !logoFile) {
+          formData.append(key, value as string);
+        }
+      }
+    });
+    
+    // Ajouter le fichier de logo si fourni
+    if (logoFile) {
+      formData.append('logo', logoFile);
+    }
+    
+    return this.http.patch<Company>(`${this.API_URL}/${id}`, formData).pipe(
       catchError((error) => {
         console.error('Erreur lors de la mise à jour de l\'entreprise:', error);
         throw error;
@@ -177,5 +211,15 @@ export class CompanyService {
    */
   setCurrentCompany(company: Company): void {
     localStorage.setItem('currentCompany', JSON.stringify(company));
+  }
+
+  /**
+   * Récupère une entreprise par son ID
+   * @param id - L'ID de l'entreprise
+   * @returns Observable<Company> - L'entreprise
+   * @throws HttpErrorResponse - Si l'entreprise n'est pas trouvée ou en cas d'erreur
+   */
+  getCompanyById(id: number): Observable<Company> {
+    return this.http.get<Company>(`${this.API_URL}/${id}`);
   }
 }

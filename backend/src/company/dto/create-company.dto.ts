@@ -11,6 +11,7 @@ import {
   IsOptional,
   ValidateIf,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export enum LegalForm {
   SASU = 'SASU',
@@ -48,10 +49,12 @@ export class CreateCompanyDto {
 
   @IsNumber({}, { message: 'Capital must be a number' })
   @IsOptional()
+  @Type(() => Number)
   capital?: number;
 
+  @IsOptional()
   @IsString()
-  rcs_city: string;
+  rcs_city?: string;
 
   @IsOptional()
   @IsString()

@@ -8,6 +8,7 @@ export interface InvoiceItem {
   description: string;
   quantity: number;
   unitPrice: number;
+  vatRate: number;
   totalHT: number;
 }
 
@@ -17,11 +18,14 @@ export interface Invoice {
   clientId: string;
   client?: Client;
   issueDate: Date;
-  dueDate: Date;
+  dueDate?: Date;
   items: InvoiceItem[];
   totalHT: number;
   totalVAT: number;
   totalTTC: number;
   status: InvoiceStatus;
+  currency?: string;
+  paymentConditions?: string;
+  notes?: string;
   createdAt: Date;
 }

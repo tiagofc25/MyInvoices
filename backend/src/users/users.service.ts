@@ -24,6 +24,14 @@ export class UsersService {
     return user ?? undefined;
   }
 
+  async findByIdWithProfile(id: number): Promise<User | undefined> {
+    const user = await this.usersRepository.findOne({
+      where: { id },
+      relations: ['profile'],
+    });
+    return user ?? undefined;
+  }
+
   async create(userDto: SignUpDto): Promise<User> {
     const newUser = this.usersRepository.create(userDto);
     const savedUser = await this.usersRepository.save(newUser);
@@ -39,5 +47,41 @@ export class UsersService {
 
   async updatePassword(userId: number, hashedPassword: string): Promise<void> {
     await this.usersRepository.update(userId, { password: hashedPassword });
+  }
+
+  async createPendingUser(email: string, activationToken: string, tokenExpiry: Date): Promise<User> {
+    const newUser = this.usersRepository.create({
+      email,
+      password: null,
+      account_status: 'pending' as 'pending',
+      activation_token: activationToken,
+      token_expiry: tokenExpiry,
+      is_active: false,
+    }) as User;
+    return await this.usersRepository.save(newUser);
+  }
+
+  async findByActivationToken(token: string): Promise<User | undefined> {
+    const user = await this.usersRepository.findOne({ 
+      where: { activation_token: token } 
+    });
+    return user ?? undefined;
+  }
+
+  async activateUser(userId: number, hashedPassword: string): Promise<void> {
+    await this.usersRepository.update(userId, {
+      password: hashedPassword,
+      account_status: 'active' as 'active',
+      is_active: true,
+      activation_token: null as any,
+      token_expiry: null as any,
+    });
+  }
+
+  async createProfileForUser(userId: number): Promise<Profile> {
+    const profile = this.profileRepository.create({
+      user_id: userId,
+    });
+    return await this.profileRepository.save(profile);
   }
 }

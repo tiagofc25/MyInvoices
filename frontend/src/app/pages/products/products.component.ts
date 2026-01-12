@@ -1,20 +1,25 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { MessageService, ConfirmationService } from 'primeng/api';
 import { 
   ProductDialogComponent, 
   ProductData 
 } from './components/product-dialog/product-dialog.component';
+import { ArticleService, Article } from '../../services/article.service';
+import { CompanyService } from '../../services/company.service';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [CommonModule, ButtonModule, ToastModule, ProductDialogComponent],
-  providers: [MessageService],
+  imports: [CommonModule, ButtonModule, ToastModule, ConfirmDialogModule, ProductDialogComponent],
+  providers: [MessageService, ConfirmationService],
   template: `
     <p-toast></p-toast>
+    <p-confirmDialog></p-confirmDialog>
     
     <div class="products-page">
       <div class="page-header">
@@ -22,10 +27,16 @@ import {
           <h1 class="page-title">Produits</h1>
           <p class="page-subtitle">Gérez vos produits et services</p>
         </div>
-        <button pButton label="Nouveau produit" icon="pi pi-plus" (click)="openNewProductDialog()"></button>
+        <button pButton label="Nouveau produit" icon="pi pi-plus" (click)="openNewProductDialog()" [loading]="isLoading"></button>
       </div>
 
-      <div class="empty-state" *ngIf="products.length === 0">
+      <!-- Loading state -->
+      <div class="loading-state" *ngIf="isLoading">
+        <i class="pi pi-spin pi-spinner" style="font-size: 2rem;"></i>
+        <p>Chargement des produits...</p>
+      </div>
+
+      <div class="empty-state" *ngIf="!isLoading && products.length === 0">
         <div class="empty-icon">
           <i class="pi pi-box"></i>
         </div>
@@ -34,7 +45,7 @@ import {
       </div>
 
       <!-- Liste des produits -->
-      <div class="products-grid" *ngIf="products.length > 0">
+      <div class="products-grid" *ngIf="!isLoading && products.length > 0">
         <div class="product-card" *ngFor="let product of products">
           <div class="product-header">
             <div class="product-icon">
@@ -42,7 +53,7 @@ import {
             </div>
             <div class="product-actions">
               <button pButton icon="pi pi-pencil" class="p-button-text p-button-sm" (click)="editProduct(product)"></button>
-              <button pButton icon="pi pi-trash" class="p-button-text p-button-danger p-button-sm" (click)="deleteProduct(product)"></button>
+              <button pButton icon="pi pi-trash" class="p-button-text p-button-danger p-button-sm" (click)="confirmDeleteProduct(product)"></button>
             </div>
           </div>
           <div class="product-info">
@@ -95,6 +106,20 @@ import {
       font-size: 0.9375rem;
       color: var(--gray-500);
       margin: 0;
+    }
+
+    .loading-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 64px 24px;
+      color: var(--gray-500);
+    }
+
+    .loading-state i {
+      margin-bottom: 16px;
+      color: var(--primary-600);
     }
 
     .empty-state {
@@ -230,11 +255,12 @@ import {
     }
   `]
 })
-export class ProductsComponent {
+export class ProductsComponent implements OnInit {
   products: ProductData[] = [];
   productDialogVisible = false;
   selectedProduct: ProductData | null = null;
   isSaving = false;
+  isLoading = false;
 
   private unitLabels: { [key: string]: string } = {
     'unit': 'Unité',
@@ -247,7 +273,61 @@ export class ProductsComponent {
     'meter': 'Mètre'
   };
 
-  constructor(private messageService: MessageService) {}
+  constructor(
+    private messageService: MessageService,
+    private confirmationService: ConfirmationService,
+    private articleService: ArticleService,
+    private companyService: CompanyService
+  ) {}
+
+  ngOnInit(): void {
+    this.loadProducts();
+  }
+
+  loadProducts(): void {
+    this.isLoading = true;
+    
+    // Vérifier si une compagnie est sélectionnée
+    const company = this.companyService.getCurrentCompanyFromStorage();
+    if (!company || !company.id) {
+      console.warn('Aucune compagnie sélectionnée');
+      this.isLoading = false;
+      this.products = [];
+      return;
+    }
+    
+    this.articleService.getCurrentCompanyArticles()
+      .pipe(
+        finalize(() => {
+          this.isLoading = false;
+        })
+      )
+      .subscribe({
+        next: (articles) => {
+          this.products = articles.map(article => this.mapArticleToProductData(article));
+        },
+        error: (error) => {
+          console.error('Erreur lors du chargement des produits:', error);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Erreur',
+            detail: 'Impossible de charger les produits'
+          });
+        }
+      });
+  }
+
+  private mapArticleToProductData(article: Article): ProductData {
+    return {
+      id: article.id,
+      name: article.name,
+      description: article.description || '',
+      price: article.default_unit_price_ht || 0,
+      unit: article.unit || 'unit',
+      reference: '', // Le modèle Article n'a pas de référence
+      taxRate: article.default_tva_rate || 20
+    };
+  }
 
   openNewProductDialog(): void {
     this.selectedProduct = null;
@@ -259,43 +339,108 @@ export class ProductsComponent {
     this.productDialogVisible = true;
   }
 
+  confirmDeleteProduct(product: ProductData): void {
+    this.confirmationService.confirm({
+      message: `Êtes-vous sûr de vouloir supprimer le produit "${product.name}" ?`,
+      header: 'Confirmation de suppression',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Supprimer',
+      rejectLabel: 'Annuler',
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: () => {
+        this.deleteProduct(product);
+      }
+    });
+  }
+
   deleteProduct(product: ProductData): void {
-    this.products = this.products.filter(p => p.id !== product.id);
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Succès',
-      detail: 'Produit supprimé avec succès'
+    if (!product.id) return;
+    
+    this.articleService.deleteArticle(product.id).subscribe({
+      next: () => {
+        this.products = this.products.filter(p => p.id !== product.id);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Succès',
+          detail: 'Produit supprimé avec succès'
+        });
+      },
+      error: (error) => {
+        console.error('Erreur lors de la suppression:', error);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erreur',
+          detail: 'Impossible de supprimer le produit'
+        });
+      }
     });
   }
 
   onSaveProduct(productData: ProductData): void {
     this.isSaving = true;
     
-    // Simuler un appel API
-    setTimeout(() => {
-      if (productData.id) {
-        const index = this.products.findIndex(p => p.id === productData.id);
-        if (index !== -1) {
-          this.products[index] = productData;
+    if (productData.id) {
+      // Mise à jour d'un produit existant
+      this.articleService.updateArticle(productData.id, {
+        name: productData.name,
+        description: productData.description,
+        default_unit_price_ht: productData.price,
+        default_tva_rate: productData.taxRate,
+        unit: productData.unit
+      }).subscribe({
+        next: (updatedArticle) => {
+          const index = this.products.findIndex(p => p.id === productData.id);
+          if (index !== -1) {
+            this.products[index] = this.mapArticleToProductData(updatedArticle);
+          }
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Succès',
+            detail: 'Produit modifié avec succès'
+          });
+          this.isSaving = false;
+          this.productDialogVisible = false;
+        },
+        error: (error) => {
+          console.error('Erreur lors de la modification:', error);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Erreur',
+            detail: 'Impossible de modifier le produit'
+          });
+          this.isSaving = false;
         }
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Succès',
-          detail: 'Produit modifié avec succès'
-        });
-      } else {
-        productData.id = Date.now();
-        this.products.push(productData);
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Succès',
-          detail: 'Produit créé avec succès'
-        });
-      }
-      
-      this.isSaving = false;
-      this.productDialogVisible = false;
-    }, 500);
+      });
+    } else {
+      // Création d'un nouveau produit
+      this.articleService.createArticleForCurrentCompany({
+        name: productData.name,
+        description: productData.description,
+        default_unit_price_ht: productData.price,
+        default_tva_rate: productData.taxRate,
+        unit: productData.unit
+      }).subscribe({
+        next: (newArticle) => {
+          this.products.unshift(this.mapArticleToProductData(newArticle));
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Succès',
+            detail: 'Produit créé avec succès'
+          });
+          this.isSaving = false;
+          this.productDialogVisible = false;
+        },
+        error: (error) => {
+          console.error('Erreur lors de la création:', error);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Erreur',
+            detail: 'Impossible de créer le produit'
+          });
+          this.isSaving = false;
+        }
+      });
+    }
   }
 
   getUnitLabel(unit: string): string {

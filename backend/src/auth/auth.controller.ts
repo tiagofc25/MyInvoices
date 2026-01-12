@@ -5,6 +5,8 @@ import { SignInDto } from './dto/signin.dto';
 import { SignUpDto } from './dto/signup.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { ActivateAccountDto } from './dto/activate-account.dto';
+import { VerifyActivationTokenDto } from './dto/verify-activation-token.dto';
 import { ClassSerializerInterceptor } from '@nestjs/common';
 import { RefreshAuthGuard } from './guards/refresh-auth.guard';
 import { AuthGuard } from './guards/auth.guard';
@@ -54,5 +56,17 @@ export class AuthController {
     @Body() changePasswordDto: ChangePasswordDto,
   ) {
     return this.authService.changePassword(user.sub, changePasswordDto);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('activate')
+  async activateAccount(@Body() activateAccountDto: ActivateAccountDto) {
+    return this.authService.activateAccount(activateAccountDto);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('verify-activation-token')
+  async verifyActivationToken(@Body() verifyTokenDto: VerifyActivationTokenDto) {
+    return this.authService.verifyActivationToken(verifyTokenDto);
   }
 }

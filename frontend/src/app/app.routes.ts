@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { LayoutComponent } from './layout/layout.component';
 import { OnboardingGuard } from './guards/onboarding.guard';
+import { authGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -12,8 +13,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/auth/forgot-password.component').then(m => m.ForgotPasswordComponent)
   },
   {
+    path: 'activate',
+    loadComponent: () => import('./pages/auth/activate.component').then(m => m.ActivateComponent)
+  },
+  {
     path: 'workspace',
-    loadComponent: () => import('./pages/workspace/workspace-selector.component').then(m => m.WorkspaceSelectorComponent)
+    loadComponent: () => import('./pages/workspace/workspace-selector.component').then(m => m.WorkspaceSelectorComponent),
+    canActivate: [authGuard]
   },
   {
     path: 'onboarding/blocked',
@@ -48,12 +54,24 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/invoices/invoices.component').then(m => m.InvoicesComponent)
       },
       {
+        path: 'invoices/new',
+        loadComponent: () => import('./pages/invoices/invoice-form.component').then(m => m.InvoiceFormComponent)
+      },
+      {
+        path: 'invoices/:id',
+        loadComponent: () => import('./pages/invoices/invoice-form.component').then(m => m.InvoiceFormComponent)
+      },
+      {
         path: 'products',
         loadComponent: () => import('./pages/products/products.component').then(m => m.ProductsComponent)
       },
       {
-        path: 'company',
+        path: 'company/:id',
         loadComponent: () => import('./pages/company/company.component').then(m => m.CompanyComponent)
+      },
+      {
+        path: 'company/:id/edit',
+        loadComponent: () => import('./pages/company/company-edit.component').then(m => m.CompanyEditComponent)
       },
       {
         path: 'profile',
