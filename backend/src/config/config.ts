@@ -8,4 +8,9 @@ export const config = () => ({
   client_url: process.env.CLIENT_URL,
   resend_api_key: process.env.RESEND_API_KEY,
   mail_from: process.env.MAIL_FROM || 'noreply@myinvoice.app',
+  storage_region: process.env.STORAGE_REGION || process.env.AWS_REGION,
+  storage_endpoint: process.env.STORAGE_ENDPOINT,
+  storage_bucket: process.env.STORAGE_BUCKET || process.env.AWS_BUCKET_NAME,
+  aws_access_key_id: process.env.AWS_ACCESS_KEY_ID || '',
+  aws_secret_access_key: process.env.AWS_SECRET_ACCESS_KEY || '',
   })

@@ -12,8 +12,16 @@ export class ArticleService {
     private readonly articleRepository: Repository<Article>,
   ) {}
 
-  create(createArticleDto: CreateArticleDto) {
-    return 'This action adds a new article';
+  async create(createArticleDto: CreateArticleDto): Promise<Article> {
+    try {
+      const article = this.articleRepository.create({
+        ...createArticleDto,
+        is_active: true,
+      });
+      return await this.articleRepository.save(article);
+    } catch (error) {
+      throw new Error(`Erreur lors de la création de l'article: ${error.message}`);
+    }
   }
 
   async findAll(): Promise<Article[]> {
@@ -23,6 +31,17 @@ export class ArticleService {
       });
     } catch (error) {
       throw new Error(`Erreur lors de la récupération des articles: ${error.message}`);
+    }
+  }
+
+  async findByCompanyId(companyId: number): Promise<Article[]> {
+    try {
+      return await this.articleRepository.find({
+        where: { company_id: companyId, is_active: true },
+        order: { created_at: 'DESC' },
+      });
+    } catch (error) {
+      throw new Error(`Erreur lors de la récupération des articles de la compagnie: ${error.message}`);
     }
   }
 
@@ -46,11 +65,30 @@ export class ArticleService {
     }
   }
 
-  update(id: number, updateArticleDto: UpdateArticleDto) {
-    return `This action updates a #${id} article`;
+  async update(id: number, updateArticleDto: UpdateArticleDto): Promise<Article> {
+    try {
+      const article = await this.findOne(id);
+      Object.assign(article, updateArticleDto);
+      return await this.articleRepository.save(article);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      throw new Error(`Erreur lors de la mise à jour de l'article: ${error.message}`);
+    }
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} article`;
+  async remove(id: number): Promise<void> {
+    try {
+      const article = await this.findOne(id);
+      // Soft delete - on désactive l'article au lieu de le supprimer
+      article.is_active = false;
+      await this.articleRepository.save(article);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      throw new Error(`Erreur lors de la suppression de l'article: ${error.message}`);
+    }
   }
 }

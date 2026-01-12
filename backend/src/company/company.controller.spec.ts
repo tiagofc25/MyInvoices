@@ -147,8 +147,35 @@ describe('CompanyController', () => {
 
       const result = await controller.update('1', updateDto);
 
-      expect(service.update).toHaveBeenCalledWith(1, updateDto);
+      expect(service.update).toHaveBeenCalledWith(1, updateDto, undefined);
       expect(result.name).toBe('Updated Company Name');
+    });
+
+    it('should update an existing company with logo file upload', async () => {
+      const updateDto: UpdateCompanyDto = { name: 'Updated Company Name' };
+      const updatedCompany = { 
+        ...mockCompany, 
+        name: 'Updated Company Name',
+        logo_url: 'https://example.com/logo-uploaded.jpg',
+      };
+      
+      // Créer un faux fichier image
+      const fakeFile = {
+        buffer: Buffer.from('fake-image-data'),
+        mimetype: 'image/png',
+        originalname: 'logo.png',
+        fieldname: 'logo',
+        encoding: '7bit',
+        size: 1024,
+      };
+
+      service.update.mockResolvedValue(updatedCompany);
+
+      const result = await controller.update('1', updateDto, fakeFile);
+
+      expect(service.update).toHaveBeenCalledWith(1, updateDto, fakeFile);
+      expect(service.update).toHaveBeenCalledTimes(1);
+      expect(result.logo_url).toBe('https://example.com/logo-uploaded.jpg');
     });
 
     it('should propagate CompanyNotFoundException if the company does not exist', async () => {
