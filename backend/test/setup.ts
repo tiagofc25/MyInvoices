@@ -38,6 +38,10 @@ module.exports = async () => {
     process.env.DB_PASSWORD = 'testpassword';
     process.env.DB_NAME = 'my_invoice_test';
     process.env.NODE_ENV = 'test';
+    process.env.RESEND_API_KEY = 're_test_fake_key_for_testing';
+    process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_jwt_secret';
+    process.env.JWT_REFRESH_SECRET =
+      process.env.JWT_REFRESH_SECRET || 'test_jwt_refresh_secret';
 
     const RootDataSource = new DataSource({
       type: 'mariadb',
