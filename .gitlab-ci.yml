@@ -83,6 +83,54 @@ integration-testing-job:
     when: always
   coverage: '/Statements\s*:\s*(\d+\.\d+)%/'
 
+e2e-testing-job:
+  stage: test
+  image: node:24
+  tags:
+    - general
+  only:
+    - main
+    - merge_requests
+  services:
+    - name: mariadb:10
+      alias: dbms
+      command:
+        [
+          "--character-set-server=utf8mb4",
+          "--collation-server=utf8mb4_unicode_ci",
+        ]
+      variables:
+        MYSQL_ALLOW_EMPTY_PASSWORD: "false"
+        MYSQL_ROOT_PASSWORD: "rootpassword"
+        MYSQL_DATABASE: "my_invoice_test"
+        MYSQL_USER: "api-test"
+        MYSQL_PASSWORD: "testpassword"
+  variables:
+    DB_HOST: dbms
+    DB_PORT: 3306
+    DB_USERNAME: api-test
+    DB_PASSWORD: rootpassword
+    DB_DATABASE: my_invoice_test
+
+  before_script:
+    - cd $BACKEND_DIR
+    - npm ci --prefer-offline --no-audit
+
+  script:
+    - sleep 15
+    - npm run test:e2e:cov
+
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: $BACKEND_DIR/coverage/cobertura-coverage.xml
+    paths:
+      - $BACKEND_DIR/coverage/
+    expire_in: 1 week
+    when: always
+  coverage: '/Statements\s*:\s*(\d+\.\d+)%/'
+
 build-backend:
   stage: build
   tags:
@@ -158,16 +206,15 @@ deploy-job-api:
     - apk update && apk add openssh-client
     - ssh -i $SSH_PRIVATE_KEY -o StrictHostKeyChecking=no $VPS_USER@$VPS_IP "cd ~/app && docker compose pull api && docker compose down api && docker compose up api -d"
 
-
 deploy-job-frontend:
   stage: deploy
   tags:
     - general
   rules:
-    - if: $CI_COMMIT_TAG 
+    - if: $CI_COMMIT_TAG
       when: manual
   image: alpine:latest
-  script:    
+  script:
     - chmod 600 $SSH_PRIVATE_KEY
     - apk update && apk add openssh-client
     - ssh -i $SSH_PRIVATE_KEY -o StrictHostKeyChecking=no $VPS_USER@$VPS_IP "cd ~/app && docker compose pull frontend && docker compose down frontend && docker compose up frontend -d"
