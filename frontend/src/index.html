@@ -7,16 +7,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <script>
-    (function() {
-      // Vérifier si les variables sont déjà définies (injectées par le serveur)
-      const apiUrl = window.env?.API_URL;
-      const environment = window.env?.ENVIRONMENT;
-      
+    window.env = {
+      API_URL: '${API_URL}',
+      ENVIRONMENT: '${ENVIRONMENT}'
+    };
+    
+    // Fallback pour le développement local (si les placeholders n'ont pas été remplacés)
+    if (window.env.API_URL === '${API_URL}') {
       window.env = {
-        API_URL: apiUrl || 'http://localhost:3000',
-        ENVIRONMENT: environment || 'development'
+        API_URL: 'http://localhost:3000',
+        ENVIRONMENT: 'development'
       };
-    })();
+    }
   </script>
 </head>
 <body>
