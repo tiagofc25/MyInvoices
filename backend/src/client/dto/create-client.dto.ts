@@ -6,14 +6,17 @@ import {
   IsUrl,
   MaxLength,
   Min,
+  IsNotEmpty,
 } from 'class-validator';
 
 export class CreateClientDto {
   @IsString()
+  @IsNotEmpty({ message: 'Name is required' })
   @MaxLength(255)
   name: string;
 
   @IsString()
+  @IsNotEmpty({ message: 'Company registration number is required' })
   @MaxLength(255)
   company_registration_number: string;
 

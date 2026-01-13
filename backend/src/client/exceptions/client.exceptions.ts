@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   NotFoundException,
   InternalServerErrorException,
   ConflictException,
@@ -17,12 +16,12 @@ export class ClientNotFoundExcepetion extends NotFoundException {
   }
 }
 
-export class ClientAlreadyExistException extends BadRequestException {
+export class ClientAlreadyExistException extends ConflictException {
   constructor(company_registration_number: string) {
     super({
-      error: 'CLIENT_ALREDY_EXIST',
+      error: 'CLIENT_ALREADY_EXISTS',
       message: `This client ${company_registration_number} already exist for your company`,
-      statusCode: 400,
+      statusCode: 409,
     });
   }
 }
