@@ -81,7 +81,7 @@ export interface UpdateInvoiceDto extends Partial<CreateInvoiceDto> {
 })
 export class InvoiceService {
   private apiUrl = `${environment.apiUrl}/invoices`;
-  
+
   private invoicesSubject = new BehaviorSubject<Invoice[]>([]);
   public invoices$ = this.invoicesSubject.asObservable();
 
@@ -183,10 +183,10 @@ export class InvoiceService {
   // ============ PDF Generation ============
 
   /**
-   * Generate and download PDF for an invoice
+   * Generate and download Factur-X PDF for an invoice (PDF/A-3 with embedded XML)
    */
   generatePdf(id: string): Observable<Blob> {
-    return this.http.get(`${this.apiUrl}/${id}/pdf`, {
+    return this.http.get(`${this.apiUrl}/${id}/facturx`, {
       responseType: 'blob',
       headers: {
         'Accept': 'application/pdf'
@@ -195,7 +195,7 @@ export class InvoiceService {
   }
 
   /**
-   * Download PDF and trigger browser download
+   * Download Factur-X PDF and trigger browser download
    */
   downloadPdf(id: string, invoiceNumber: string): void {
     this.generatePdf(id).subscribe({
@@ -203,9 +203,9 @@ export class InvoiceService {
         const url = window.URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = invoiceNumber 
-          ? `facture-${invoiceNumber}.pdf` 
-          : `facture-brouillon-${id}.pdf`;
+        link.download = invoiceNumber
+          ? `facturx-${invoiceNumber}.pdf`
+          : `facturx-brouillon-${id}.pdf`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -298,7 +298,7 @@ export class InvoiceService {
     if (invoice.currency) dto.currency = invoice.currency;
     if (invoice.paymentConditions) dto.payment_conditions = invoice.paymentConditions;
     if (invoice.notes) dto.notes = invoice.notes;
-    
+
     if (invoice.items && invoice.items.length > 0) {
       dto.items = invoice.items.map(item => ({
         article_id: item.productId ? parseInt(item.productId) : undefined,
@@ -315,7 +315,7 @@ export class InvoiceService {
   private mapStatus(status: string): InvoiceStatus {
     switch (status?.toLowerCase()) {
       case 'paid': return 'Paid';
-      case 'finalized': 
+      case 'finalized':
       case 'sent': return 'Finalized';
       case 'pending': return 'Finalized';
       default: return 'Draft';
