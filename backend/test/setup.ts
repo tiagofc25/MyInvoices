@@ -47,8 +47,6 @@ module.exports = async () => {
       password: 'rootpassword',
       database: process.env.DB_NAME,
       entities: AppEntities,
-      synchronize: false,
-      dropSchema: true,
     });
 
     const admin = await RootDataSource.initialize();
