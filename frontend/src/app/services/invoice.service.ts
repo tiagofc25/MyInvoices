@@ -1,8 +1,9 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map, BehaviorSubject, tap } from 'rxjs';
+import { Observable, map, BehaviorSubject, tap, of } from 'rxjs';
 import { Invoice, InvoiceStatus, InvoiceItem } from '../models/invoice.model';
 import { environment } from '../config/environment.config';
+import { CompanyService } from './company.service';
 
 export interface ApiInvoiceItem {
   id: number;
@@ -77,10 +78,11 @@ export interface UpdateInvoiceDto extends Partial<CreateInvoiceDto> {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class InvoiceService {
   private apiUrl = `${environment.apiUrl}/invoices`;
+  private companyService = inject(CompanyService);
 
   private invoicesSubject = new BehaviorSubject<Invoice[]>([]);
   public invoices$ = this.invoicesSubject.asObservable();
@@ -89,47 +91,76 @@ export class InvoiceService {
 
   // ============ READ Operations ============
 
+  /**
+   * Récupère toutes les factures (sans filtre)
+   * @deprecated Utilisez getCurrentCompanyInvoices() à la place
+   */
   getInvoices(): Observable<Invoice[]> {
     return this.http.get<ApiInvoice[]>(this.apiUrl).pipe(
-      map(invoices => invoices.map(inv => this.mapApiToInvoice(inv))),
-      tap(invoices => this.invoicesSubject.next(invoices))
+      map((invoices) => invoices.map((inv) => this.mapApiToInvoice(inv))),
+      tap((invoices) => this.invoicesSubject.next(invoices))
+    );
+  }
+
+  /**
+   * Récupère les factures de la compagnie courante
+   * @returns Observable<Invoice[]> - Liste des factures
+   */
+  getCurrentCompanyInvoices(): Observable<Invoice[]> {
+    const company = this.companyService.getCurrentCompanyFromStorage();
+    if (!company || !company.id) {
+      console.error('Aucune compagnie sélectionnée');
+      return of([]);
+    }
+    return this.getInvoicesByCompanyId(company.id);
+  }
+
+  /**
+   * Récupère les factures d'une compagnie spécifique
+   * @param companyId - L'ID de la compagnie
+   * @returns Observable<Invoice[]> - Liste des factures
+   */
+  getInvoicesByCompanyId(companyId: number): Observable<Invoice[]> {
+    return this.http.get<ApiInvoice[]>(`${this.apiUrl}/company/${companyId}`).pipe(
+      map((invoices) => invoices.map((inv) => this.mapApiToInvoice(inv))),
+      tap((invoices) => this.invoicesSubject.next(invoices))
     );
   }
 
   getInvoiceById(id: string): Observable<Invoice> {
-    return this.http.get<ApiInvoice>(`${this.apiUrl}/${id}`).pipe(
-      map(inv => this.mapApiToInvoice(inv))
-    );
+    return this.http
+      .get<ApiInvoice>(`${this.apiUrl}/${id}`)
+      .pipe(map((inv) => this.mapApiToInvoice(inv)));
   }
 
   getInvoicesByCompany(companyId: string): Observable<Invoice[]> {
-    return this.http.get<ApiInvoice[]>(`${this.apiUrl}/company/${companyId}`).pipe(
-      map(invoices => invoices.map(inv => this.mapApiToInvoice(inv)))
-    );
+    return this.http
+      .get<ApiInvoice[]>(`${this.apiUrl}/company/${companyId}`)
+      .pipe(map((invoices) => invoices.map((inv) => this.mapApiToInvoice(inv))));
   }
 
   // ============ CREATE Operations ============
 
   createInvoice(invoice: CreateInvoiceDto): Observable<Invoice> {
-    return this.http.post<ApiInvoice>(this.apiUrl, invoice).pipe(
-      map(inv => this.mapApiToInvoice(inv))
-    );
+    return this.http
+      .post<ApiInvoice>(this.apiUrl, invoice)
+      .pipe(map((inv) => this.mapApiToInvoice(inv)));
   }
 
   addInvoice(invoice: Partial<Invoice>): Observable<Invoice> {
     const apiInvoice = this.mapInvoiceToApi(invoice);
-    return this.http.post<ApiInvoice>(this.apiUrl, apiInvoice).pipe(
-      map(inv => this.mapApiToInvoice(inv))
-    );
+    return this.http
+      .post<ApiInvoice>(this.apiUrl, apiInvoice)
+      .pipe(map((inv) => this.mapApiToInvoice(inv)));
   }
 
   // ============ UPDATE Operations ============
 
   updateInvoice(id: string, invoice: Partial<Invoice>): Observable<Invoice> {
     const apiInvoice = this.mapInvoiceToApi(invoice);
-    return this.http.patch<ApiInvoice>(`${this.apiUrl}/${id}`, apiInvoice).pipe(
-      map(inv => this.mapApiToInvoice(inv))
-    );
+    return this.http
+      .patch<ApiInvoice>(`${this.apiUrl}/${id}`, apiInvoice)
+      .pipe(map((inv) => this.mapApiToInvoice(inv)));
   }
 
   updateInvoiceStatus(id: string, status: InvoiceStatus): Observable<Invoice> {
@@ -148,36 +179,36 @@ export class InvoiceService {
    * Finalize a draft invoice - assigns invoice number and changes status
    */
   finalizeInvoice(id: string): Observable<Invoice> {
-    return this.http.post<ApiInvoice>(`${this.apiUrl}/${id}/finalize`, {}).pipe(
-      map(inv => this.mapApiToInvoice(inv))
-    );
+    return this.http
+      .post<ApiInvoice>(`${this.apiUrl}/${id}/finalize`, {})
+      .pipe(map((inv) => this.mapApiToInvoice(inv)));
   }
 
   /**
    * Mark invoice as sent (for email sending workflow)
    */
   markAsSent(id: string): Observable<Invoice> {
-    return this.http.post<ApiInvoice>(`${this.apiUrl}/${id}/send`, {}).pipe(
-      map(inv => this.mapApiToInvoice(inv))
-    );
+    return this.http
+      .post<ApiInvoice>(`${this.apiUrl}/${id}/send`, {})
+      .pipe(map((inv) => this.mapApiToInvoice(inv)));
   }
 
   /**
    * Mark invoice as paid
    */
   markAsPaid(id: string): Observable<Invoice> {
-    return this.http.post<ApiInvoice>(`${this.apiUrl}/${id}/pay`, {}).pipe(
-      map(inv => this.mapApiToInvoice(inv))
-    );
+    return this.http
+      .post<ApiInvoice>(`${this.apiUrl}/${id}/pay`, {})
+      .pipe(map((inv) => this.mapApiToInvoice(inv)));
   }
 
   /**
    * Duplicate an existing invoice (creates new draft)
    */
   duplicateInvoice(id: string): Observable<Invoice> {
-    return this.http.post<ApiInvoice>(`${this.apiUrl}/${id}/duplicate`, {}).pipe(
-      map(inv => this.mapApiToInvoice(inv))
-    );
+    return this.http
+      .post<ApiInvoice>(`${this.apiUrl}/${id}/duplicate`, {})
+      .pipe(map((inv) => this.mapApiToInvoice(inv)));
   }
 
   // ============ PDF Generation ============
@@ -189,8 +220,8 @@ export class InvoiceService {
     return this.http.get(`${this.apiUrl}/${id}/facturx`, {
       responseType: 'blob',
       headers: {
-        'Accept': 'application/pdf'
-      }
+        Accept: 'application/pdf',
+      },
     });
   }
 
@@ -215,7 +246,7 @@ export class InvoiceService {
         console.error('Error downloading PDF:', err);
         // Fallback: ouvrir le preview HTML dans un nouvel onglet
         this.openPreview(id);
-      }
+      },
     });
   }
 
@@ -242,7 +273,7 @@ export class InvoiceService {
   sendByEmail(id: string, email?: string, message?: string): Observable<{ success: boolean }> {
     return this.http.post<{ success: boolean }>(`${this.apiUrl}/${id}/email`, {
       email,
-      message
+      message,
     });
   }
 
@@ -253,20 +284,22 @@ export class InvoiceService {
       id: api.id.toString(),
       invoiceNumber: api.invoice_number || '',
       clientId: api.client_id.toString(),
-      client: api.client ? {
-        id: api.client.id.toString(),
-        company_id: api.company_id,
-        name: api.client.name,
-        company_registration_number: '',
-        tva_number: api.client.tva_number || null,
-        street: api.client.street || null,
-        postal_code: api.client.postal_code || null,
-        city: api.client.city || null,
-        email: api.client.email || null,
-        phone_number: null,
-        archived: false,
-        created_at: new Date()
-      } : undefined,
+      client: api.client
+        ? {
+            id: api.client.id.toString(),
+            company_id: api.company_id,
+            name: api.client.name,
+            company_registration_number: '',
+            tva_number: api.client.tva_number || null,
+            street: api.client.street || null,
+            postal_code: api.client.postal_code || null,
+            city: api.client.city || null,
+            email: api.client.email || null,
+            phone_number: null,
+            archived: false,
+            created_at: new Date(),
+          }
+        : undefined,
       issueDate: new Date(api.invoice_date),
       dueDate: api.due_date ? new Date(api.due_date) : undefined,
       items: this.mapApiItemsToItems(api.invoice_articles || []),
@@ -277,19 +310,25 @@ export class InvoiceService {
       currency: api.currency,
       paymentConditions: api.payment_conditions,
       notes: api.notes,
-      createdAt: new Date(api.created_at)
+      createdAt: new Date(api.created_at),
     };
   }
 
   private mapApiItemsToItems(apiItems: ApiInvoiceItem[]): InvoiceItem[] {
-    return apiItems.map(item => ({
+    return apiItems.map((item) => ({
       id: item.id.toString(),
       productId: item.article_id?.toString(),
       description: item.description || item.article?.name || '',
       quantity: parseFloat(item.quantity?.toString() || '0'),
-      unitPrice: parseFloat(item.unit_price_ht?.toString() || item.article?.default_unit_price_ht?.toString() || '0'),
-      vatRate: parseFloat(item.tva_rate?.toString() || item.article?.default_tva_rate?.toString() || '20'),
-      totalHT: parseFloat(item.quantity?.toString() || '0') * parseFloat(item.unit_price_ht?.toString() || '0')
+      unitPrice: parseFloat(
+        item.unit_price_ht?.toString() || item.article?.default_unit_price_ht?.toString() || '0'
+      ),
+      vatRate: parseFloat(
+        item.tva_rate?.toString() || item.article?.default_tva_rate?.toString() || '20'
+      ),
+      totalHT:
+        parseFloat(item.quantity?.toString() || '0') *
+        parseFloat(item.unit_price_ht?.toString() || '0'),
     }));
   }
 
@@ -304,12 +343,12 @@ export class InvoiceService {
     if (invoice.notes) dto.notes = invoice.notes;
 
     if (invoice.items && invoice.items.length > 0) {
-      dto.items = invoice.items.map(item => ({
+      dto.items = invoice.items.map((item) => ({
         article_id: item.productId ? parseInt(item.productId) : undefined,
         description: item.description,
         quantity: item.quantity,
         unit_price_ht: item.unitPrice,
-        tva_rate: item.vatRate
+        tva_rate: item.vatRate,
       }));
     }
 
@@ -318,11 +357,15 @@ export class InvoiceService {
 
   private mapStatus(status: string): InvoiceStatus {
     switch (status?.toLowerCase()) {
-      case 'paid': return 'Paid';
+      case 'paid':
+        return 'Paid';
       case 'finalized':
-      case 'sent': return 'Finalized';
-      case 'pending': return 'Finalized';
-      default: return 'Draft';
+      case 'sent':
+        return 'Finalized';
+      case 'pending':
+        return 'Finalized';
+      default:
+        return 'Draft';
     }
   }
 }
