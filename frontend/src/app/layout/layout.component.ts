@@ -610,6 +610,7 @@ export class LayoutComponent implements OnInit {
           { label: 'Dashboard', route: '/dashboard', icon: 'pi-th-large' },
           { label: 'Factures', route: '/invoices', icon: 'pi-file' },
           { label: 'Produits', route: '/products', icon: 'pi-box' },
+          { label: 'Clients', route: '/clients', icon: 'pi-users' },
         ],
       },
       {
