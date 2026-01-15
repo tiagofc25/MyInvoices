@@ -1,0 +1,63 @@
+<div class="clients-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Clients</h1>
+      <p class="page-subtitle">Gérez vos clients</p>
+      @if (archivedCount() > 0) {
+        <button
+          pButton
+          pRipple
+          [label]="showArchived() ? 'Masquer les clients archivés' : 'Afficher les clients archivés (' + archivedCount() + ')'"
+          [icon]="showArchived() ? 'pi pi-eye-slash' : 'pi pi-eye'"
+          class="p-button-text p-button-sm"
+          (click)="toggleArchived()"
+        ></button>
+      }
+    </div>
+    <button pButton pRipple label="Nouveau client" icon="pi pi-plus" (click)="createClient()"></button>
+  </div>
+
+  @if (loading()) {
+    <div class="clients-grid">
+      @for (item of [1, 2, 3]; track item) {
+        <div class="client-card skeleton-card">
+          <div class="skeleton skeleton-header"></div>
+          <div class="skeleton skeleton-body"></div>
+        </div>
+      }
+    </div>
+  }
+
+  @if (!loading() && clients().length > 0) {
+    <div class="clients-grid">
+      @for (client of clients(); track client.id) {
+        <div class="client-card" [class.archived]="client.archived" (click)="navigateToClient(client.id)">
+          <div class="client-card-header">
+            <div class="client-icon" [class.archived-icon]="client.archived">
+              <i class="pi pi-building"></i>
+            </div>
+            @if (client.archived) {
+              <span class="archived-badge">Archivé</span>
+            }
+          </div>
+          <div class="client-card-body">
+            <h3 class="client-name">{{ client.name }}</h3>
+            <p class="client-registration">
+              {{ client.company_registration_number }}
+            </p>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  @if (!loading() && clients().length === 0) {
+    <div class="empty-state">
+      <div class="empty-state-icon">
+        <i class="pi pi-inbox"></i>
+      </div>
+      <h3>Aucun client</h3>
+      <p>Vous n'avez pas encore de clients enregistrés</p>
+    </div>
+  }
+</div>
