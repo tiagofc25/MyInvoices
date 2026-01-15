@@ -160,6 +160,33 @@
   color: var(--gray-400);
 }
 
+:host ::ng-deep .unit-dropdown .p-select-panel,
+:host ::ng-deep .tax-dropdown .p-select-panel {
+  z-index: 10000 !important;
+}
+
+:host ::ng-deep .unit-dropdown .p-select-overlay,
+:host ::ng-deep .tax-dropdown .p-select-overlay {
+  z-index: 10000 !important;
+}
+
+/* Permettre au dropdown de sortir du conteneur */
+:host ::ng-deep .product-dialog .p-dialog-content-wrapper {
+  overflow: visible !important;
+}
+
+:host ::ng-deep .product-dialog .p-dialog-content-wrapper .p-dialog-content {
+  overflow: visible !important;
+}
+
+:host ::ng-deep .form-field {
+  overflow: visible !important;
+}
+
+:host ::ng-deep .form-row {
+  overflow: visible !important;
+}
+
 .error-message {
   display: flex;
   align-items: center;
@@ -194,6 +221,15 @@
 
 :host ::ng-deep .product-dialog .p-dialog-content {
   padding: 24px;
+  overflow: visible !important;
+}
+
+:host ::ng-deep .product-dialog .p-dialog {
+  overflow: visible !important;
+}
+
+:host ::ng-deep .product-dialog {
+  overflow: visible !important;
 }
 
 :host ::ng-deep .product-dialog .p-dialog-footer {

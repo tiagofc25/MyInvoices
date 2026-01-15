@@ -84,8 +84,11 @@
           id="unit"
           formControlName="unit"
           [options]="units"
+          optionLabel="label"
+          optionValue="value"
           placeholder="Sélectionner"
           styleClass="unit-dropdown"
+          appendTo="body"
         ></p-select>
       </div>
     </div>
@@ -97,8 +100,11 @@
           id="taxRate"
           formControlName="taxRate"
           [options]="taxRates"
+          optionLabel="label"
+          optionValue="value"
           placeholder="TVA"
           styleClass="tax-dropdown"
+          appendTo="body"
         ></p-select>
       </div>
     </div>
