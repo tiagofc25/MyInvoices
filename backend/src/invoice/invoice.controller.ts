@@ -1,11 +1,11 @@
-import { 
-  Controller, 
-  Get, 
-  Post, 
-  Patch, 
-  Delete, 
-  Param, 
-  Body, 
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Param,
+  Body,
   ParseIntPipe,
   HttpCode,
   HttpStatus,
@@ -18,6 +18,7 @@ import * as express from 'express';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiProduces } from '@nestjs/swagger';
 import { InvoiceService } from './invoice.service';
 import { PdfGeneratorService } from './pdf-generator.service';
+import { FacturXGeneratorService } from './facturx-generator.service';
 import { Invoice } from './entities/invoice.entity';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { UpdateInvoiceDto } from './dto/update-invoice.dto';
@@ -30,7 +31,8 @@ export class InvoiceController {
   constructor(
     private readonly invoiceService: InvoiceService,
     private readonly pdfGeneratorService: PdfGeneratorService,
-  ) {}
+    private readonly facturXGeneratorService: FacturXGeneratorService,
+  ) { }
 
   @Get()
   @ApiOperation({ summary: 'Get all invoices' })
@@ -144,22 +146,53 @@ export class InvoiceController {
     @Res() res: express.Response,
   ): Promise<void> {
     const invoice = await this.invoiceService.getInvoiceById(id);
-    
+
     if (!invoice) {
       throw new NotFoundException('Invoice not found');
     }
 
     // Générer un vrai PDF avec pdfkit
     const pdfBuffer = await this.pdfGeneratorService.generateInvoicePdf(invoice);
-    
-    const filename = invoice.invoice_number 
-      ? `facture-${invoice.invoice_number}.pdf` 
+
+    const filename = invoice.invoice_number
+      ? `facture-${invoice.invoice_number}.pdf`
       : `facture-brouillon-${invoice.id}.pdf`;
-    
+
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Content-Length', pdfBuffer.length);
     res.send(pdfBuffer);
+  }
+
+  @Get(':id/facturx')
+  @ApiOperation({ summary: 'Generate Factur-X PDF (PDF/A-3 with embedded XML) for an invoice' })
+  @ApiResponse({ status: 200, description: 'Factur-X PDF generated successfully' })
+  @ApiResponse({ status: 404, description: 'Invoice not found' })
+  @ApiProduces('application/pdf')
+  async generateFacturX(
+    @Param('id', ParseIntPipe) id: number,
+    @Res() res: express.Response,
+  ): Promise<void> {
+    const invoice = await this.invoiceService.getInvoiceById(id);
+
+    if (!invoice) {
+      throw new NotFoundException('Invoice not found');
+    }
+
+    // Generate standard PDF first
+    const pdfBuffer = await this.pdfGeneratorService.generateInvoicePdf(invoice);
+
+    // Convert to Factur-X (embed XML into PDF/A-3)
+    const facturXBuffer = await this.facturXGeneratorService.generateFacturXPdf(pdfBuffer, invoice);
+
+    const filename = invoice.invoice_number
+      ? `facturx-${invoice.invoice_number}.pdf`
+      : `facturx-brouillon-${invoice.id}.pdf`;
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Length', facturXBuffer.length);
+    res.send(facturXBuffer);
   }
 
   @Get(':id/preview')
@@ -171,14 +204,14 @@ export class InvoiceController {
     @Res() res: express.Response,
   ): Promise<void> {
     const invoice = await this.invoiceService.getInvoiceById(id);
-    
+
     if (!invoice) {
       throw new NotFoundException('Invoice not found');
     }
 
     // Générer le HTML de la facture pour prévisualisation/impression
     const html = this.generateInvoiceHtml(invoice);
-    
+
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(html);
   }

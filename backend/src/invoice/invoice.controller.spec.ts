@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { InvoiceController } from './invoice.controller';
 import { InvoiceService } from './invoice.service';
 import { PdfGeneratorService } from './pdf-generator.service';
+import { FacturXGeneratorService } from './facturx-generator.service';
 
 describe('InvoiceController', () => {
   let controller: InvoiceController;
@@ -21,6 +22,10 @@ describe('InvoiceController', () => {
     generateInvoicePdf: jest.fn(),
   };
 
+  const mockFacturXGeneratorService = {
+    generateFacturXPdf: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [InvoiceController],
@@ -32,6 +37,10 @@ describe('InvoiceController', () => {
         {
           provide: PdfGeneratorService,
           useValue: mockPdfGeneratorService,
+        },
+        {
+          provide: FacturXGeneratorService,
+          useValue: mockFacturXGeneratorService,
         },
       ],
     }).compile();
