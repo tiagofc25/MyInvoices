@@ -6,6 +6,7 @@ import { RippleModule } from 'primeng/ripple';
 import { TooltipModule } from 'primeng/tooltip';
 import { MenuModule } from 'primeng/menu';
 import { CompanyService } from '../services/company.service';
+import { NavigationService } from '../services/navigation.service';
 import { Company } from '../models/company.model';
 
 interface NavMenuItem {
@@ -104,7 +105,7 @@ interface MenuSection {
                   routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
                   class="sidebar-menu-item"
-                  (click)="onMenuItemClick()"
+                  (click)="onMenuItemClick(item.route)"
                   pRipple
                 >
                   <i [class]="'menu-icon pi ' + item.icon"></i>
@@ -575,6 +576,7 @@ export class LayoutComponent implements OnInit {
 
   private companyService = inject(CompanyService);
   private router = inject(Router);
+  private navigationService = inject(NavigationService);
 
   menuSections: MenuSection[] = [
     {
@@ -634,7 +636,12 @@ export class LayoutComponent implements OnInit {
         // Si une company est déjà sélectionnée, vérifier qu'elle existe toujours dans la liste
         if (this.currentCompany) {
           const existingCompany = companies.find((c) => c.id === this.currentCompany?.id);
-          if (!existingCompany && companies.length > 0) {
+          if (existingCompany) {
+            // La compagnie existe, la sélectionner pour notifier les composants
+            this.currentCompany = existingCompany;
+            this.companyService.setCurrentCompany(existingCompany);
+          } else if (companies.length > 0) {
+            // La compagnie n'existe plus, sélectionner la première
             this.currentCompany = companies[0];
             this.companyService.setCurrentCompany(companies[0]);
           }
@@ -683,7 +690,10 @@ export class LayoutComponent implements OnInit {
     this.isSidebarOpen = false;
   }
 
-  onMenuItemClick(): void {
+  onMenuItemClick(route: string): void {
+    // Notifier le service de navigation pour forcer le rechargement des composants
+    this.navigationService.notifyNavigation(route);
+
     if (window.innerWidth <= 1024) {
       this.closeSidebar();
     }
