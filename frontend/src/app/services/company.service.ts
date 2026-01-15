@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of, catchError, map } from 'rxjs';
+import { Observable, of, catchError, map, BehaviorSubject } from 'rxjs';
 import { Company } from '../models/company.model';
 import { MockDataService } from './mock-data.services';
 import { environment } from '../config/environment.config';
@@ -14,6 +14,10 @@ export class CompanyService {
   private authService = inject(AuthService);
   private readonly API_URL = `${environment.apiUrl}/company`;
   private readonly COMPANY_USER_URL = `${environment.apiUrl}/company-user`;
+  
+  // BehaviorSubject pour notifier les composants des changements de compagnie
+  private currentCompanySubject = new BehaviorSubject<Company | null>(this.getCurrentCompanyFromStorage());
+  public currentCompany$ = this.currentCompanySubject.asObservable();
 
   constructor(private mockData: MockDataService) {}
 
@@ -215,6 +219,8 @@ export class CompanyService {
    */
   setCurrentCompany(company: Company): void {
     localStorage.setItem('currentCompany', JSON.stringify(company));
+    // Notifier les composants abonnés du changement de compagnie
+    this.currentCompanySubject.next(company);
   }
 
   /**
