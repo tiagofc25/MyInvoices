@@ -1,0 +1,248 @@
+<p-toast position="top-right"></p-toast>
+
+<div class="client-form-page">
+  <div class="page-header">
+    <div class="header-left">
+      <button pButton pRipple icon="pi pi-arrow-left" label="Retour" class="p-button-text" (click)="goBack()"></button>
+      <div class="header-title">
+        <h1 class="page-title">{{ isEditMode() ? 'Modifier le client' : 'Nouveau client' }}</h1>
+        <p class="page-subtitle">{{ isEditMode() ? 'Modifiez les informations du client' : 'Ajoutez un nouveau client à votre liste' }}</p>
+      </div>
+    </div>
+  </div>
+
+  @if (loading() && isEditMode()) {
+    <div class="loading-state">
+      <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+      <p>Chargement...</p>
+    </div>
+  }
+
+  @if (!loading() || !isEditMode()) {
+    <form [formGroup]="clientForm" (ngSubmit)="onSubmit()" class="client-form">
+      <!-- Informations générales -->
+      <div class="form-section">
+        <h2 class="section-title">
+          <i class="pi pi-info-circle"></i>
+          Informations générales
+        </h2>
+        <div class="form-grid">
+          <div class="form-field full-width">
+            <label for="name">Nom du client *</label>
+            <input
+              pInputText
+              id="name"
+              formControlName="name"
+              placeholder="Nom de l'entreprise"
+              [class.input-error]="isFieldInvalid('name')"
+            />
+            <small *ngIf="isFieldInvalid('name')" class="error-message">
+              Nom requis
+            </small>
+          </div>
+
+          <div class="form-field full-width">
+            <label for="company_registration_number">Numéro d'enregistrement *</label>
+            <input
+              pInputText
+              id="company_registration_number"
+              formControlName="company_registration_number"
+              placeholder="SIRET ou autre numéro"
+              [class.input-error]="isFieldInvalid('company_registration_number')"
+            />
+            <small *ngIf="isFieldInvalid('company_registration_number')" class="error-message">
+              Numéro d'enregistrement requis
+            </small>
+          </div>
+
+          <div class="form-field">
+            <label for="tva_number">Numéro TVA</label>
+            <input
+              pInputText
+              id="tva_number"
+              formControlName="tva_number"
+              placeholder="FR12345678901"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="activity_category">Catégorie d'activité</label>
+            <input
+              pInputText
+              id="activity_category"
+              formControlName="activity_category"
+              placeholder="Secteur d'activité"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Adresse -->
+      <div class="form-section">
+        <h2 class="section-title">
+          <i class="pi pi-map-marker"></i>
+          Adresse
+        </h2>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="street_number">Numéro</label>
+            <input
+              pInputText
+              id="street_number"
+              formControlName="street_number"
+              placeholder="123"
+            />
+          </div>
+
+          <div class="form-field" style="grid-column: span 3;">
+            <label for="street">Rue</label>
+            <input
+              pInputText
+              id="street"
+              formControlName="street"
+              placeholder="Avenue des Champs-Élysées"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="postal_code">Code postal</label>
+            <input
+              pInputText
+              id="postal_code"
+              formControlName="postal_code"
+              placeholder="75008"
+              maxlength="10"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="city">Ville</label>
+            <input
+              pInputText
+              id="city"
+              formControlName="city"
+              placeholder="Paris"
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="country">Pays</label>
+            <input
+              pInputText
+              id="country"
+              formControlName="country"
+              placeholder="FR"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Contact -->
+      <div class="form-section">
+        <h2 class="section-title">
+          <i class="pi pi-phone"></i>
+          Contact
+        </h2>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="email">Email</label>
+            <input
+              pInputText
+              id="email"
+              type="email"
+              formControlName="email"
+              placeholder="contact@entreprise.fr"
+              [class.input-error]="isFieldInvalid('email')"
+            />
+            <small *ngIf="isFieldInvalid('email')" class="error-message">
+              Email invalide
+            </small>
+          </div>
+
+          <div class="form-field">
+            <label for="phone_number">Téléphone</label>
+            <input
+              pInputText
+              id="phone_number"
+              formControlName="phone_number"
+              placeholder="+33 1 23 45 67 89"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Options -->
+      <div class="form-section">
+        <h2 class="section-title">
+          <i class="pi pi-cog"></i>
+          Options
+        </h2>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="default_payment_terms">Délai de paiement par défaut (jours)</label>
+            <p-inputNumber
+              id="default_payment_terms"
+              formControlName="default_payment_terms"
+              [min]="0"
+              [showButtons]="true"
+              placeholder="30"
+              [style]="{ width: '100%' }"
+            ></p-inputNumber>
+          </div>
+
+          <div class="form-field">
+            <label for="logo_url">URL du logo</label>
+            <input
+              pInputText
+              id="logo_url"
+              type="url"
+              formControlName="logo_url"
+              placeholder="https://example.com/logo.png"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div class="form-section">
+        <h2 class="section-title">
+          <i class="pi pi-file-edit"></i>
+          Notes
+        </h2>
+        <div class="form-field full-width">
+          <label for="notes">Notes internes</label>
+          <textarea
+            pTextarea
+            id="notes"
+            formControlName="notes"
+            rows="4"
+            placeholder="Notes sur ce client..."
+            [style]="{ width: '100%' }"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="form-actions">
+        <button
+          pButton
+          pRipple
+          type="button"
+          label="Annuler"
+          icon="pi pi-times"
+          class="p-button-text"
+          (click)="goBack()"
+        ></button>
+        <button
+          pButton
+          pRipple
+          type="submit"
+          [label]="isEditMode() ? 'Mettre à jour' : 'Créer'"
+          icon="pi pi-check"
+          [loading]="loading()"
+          [disabled]="clientForm.invalid"
+        ></button>
+      </div>
+    </form>
+  }
+</div>
