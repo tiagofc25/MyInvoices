@@ -23,10 +23,18 @@ import { DialogModule } from 'primeng/dialog';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { InvoiceService, CreateInvoiceDto } from '../../services/invoice.service';
 import { ClientService } from '../../services/client.service';
-import { ProductService } from '../../services/product.service';
+import { ArticleService, Article } from '../../services/article.service';
 import { Client } from '../../models/client.model';
-import { Product } from '../../models/product.model';
 import { Invoice, InvoiceStatus, InvoiceItem } from '../../models/invoice.model';
+
+// Interface for dropdown options mapped from Article
+interface ProductOption {
+  id: number;
+  name: string;
+  description: string | null;
+  unitPrice: number;
+  vatRate: number;
+}
 
 @Component({
   selector: 'app-invoice-form',
@@ -952,7 +960,7 @@ import { Invoice, InvoiceStatus, InvoiceItem } from '../../models/invoice.model'
 export class InvoiceFormComponent implements OnInit {
   invoiceForm!: FormGroup;
   clients: Client[] = [];
-  products: Product[] = [];
+  products: ProductOption[] = [];
   invoice: Invoice | null = null;
 
   saving = false;
@@ -993,11 +1001,11 @@ export class InvoiceFormComponent implements OnInit {
     private route: ActivatedRoute,
     private invoiceService: InvoiceService,
     private clientService: ClientService,
-    private productService: ProductService,
+    private articleService: ArticleService,
     private messageService: MessageService,
     private confirmationService: ConfirmationService,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.initForm();
@@ -1076,9 +1084,18 @@ export class InvoiceFormComponent implements OnInit {
   }
 
   private loadProducts(): void {
-    this.productService.getProducts().subscribe({
-      next: (products) => {
-        this.products = products;
+    this.articleService.getCurrentCompanyArticles().subscribe({
+      next: (articles) => {
+        // Map articles from backend to ProductOption format for the dropdown
+        this.products = articles
+          .filter(article => article.is_active)
+          .map(article => ({
+            id: article.id,
+            name: article.name,
+            description: article.description,
+            unitPrice: Number(article.default_unit_price_ht) || 0,
+            vatRate: Number(article.default_tva_rate) || 20,
+          }));
         this.cdr.detectChanges();
       },
       error: (err) => {
@@ -1279,21 +1296,21 @@ export class InvoiceFormComponent implements OnInit {
 
     const saveObs = this.isEditMode
       ? this.invoiceService.updateInvoice(this.invoiceId!, {
-          clientId: formValue.clientId,
-          issueDate: formValue.invoiceDate,
-          dueDate: formValue.dueDate,
-          currency: formValue.currency,
-          paymentConditions: formValue.paymentConditions,
-          notes: formValue.notes,
-          items: formValue.items.map((item: any) => ({
-            id: '',
-            description: item.description,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice,
-            vatRate: item.vatRate,
-            totalHT: item.quantity * item.unitPrice,
-          })),
-        })
+        clientId: formValue.clientId,
+        issueDate: formValue.invoiceDate,
+        dueDate: formValue.dueDate,
+        currency: formValue.currency,
+        paymentConditions: formValue.paymentConditions,
+        notes: formValue.notes,
+        items: formValue.items.map((item: any) => ({
+          id: '',
+          description: item.description,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          vatRate: item.vatRate,
+          totalHT: item.quantity * item.unitPrice,
+        })),
+      })
       : this.invoiceService.createInvoice(invoiceData);
 
     saveObs.subscribe({
