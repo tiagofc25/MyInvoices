@@ -32,29 +32,20 @@ export class ClientController {
     return this.clientService.findAll(company_id);
   }
 
-  @Get(':client_id')
-  findOne(
-    @Param('company_id', ParseIntPipe) company_id: number,
-    @Param('client_id', ParseIntPipe) client_id: number,
-  ) {
-    return this.clientService.findOne(company_id, client_id);
-  }
-
-  @Patch(':client_id')
-  update(
-    @Param('company_id', ParseIntPipe) company_id: number,
-    @Param('client_id', ParseIntPipe) client_id: number,
-    @Body() updateClientDto: UpdateClientDto,
-  ) {
-    return this.clientService.update(company_id, client_id, updateClientDto);
-  }
-
   @Patch(':client_id/archive')
   archive(
     @Param('company_id', ParseIntPipe) company_id: number,
     @Param('client_id', ParseIntPipe) client_id: number,
   ) {
     return this.clientService.archive(company_id, client_id);
+  }
+
+  @Patch(':client_id/unarchive')
+  unarchive(
+    @Param('company_id', ParseIntPipe) company_id: number,
+    @Param('client_id', ParseIntPipe) client_id: number,
+  ) {
+    return this.clientService.unarchive(company_id, client_id);
   }
 
   @Get(':client_id/invoices')
@@ -71,6 +62,23 @@ export class ClientController {
     @Param('client_id', ParseIntPipe) client_id: number,
   ) {
     return this.clientService.getBalance(company_id, client_id);
+  }
+
+  @Get(':client_id')
+  findOne(
+    @Param('company_id', ParseIntPipe) company_id: number,
+    @Param('client_id', ParseIntPipe) client_id: number,
+  ) {
+    return this.clientService.findOne(company_id, client_id);
+  }
+
+  @Patch(':client_id')
+  update(
+    @Param('company_id', ParseIntPipe) company_id: number,
+    @Param('client_id', ParseIntPipe) client_id: number,
+    @Body() updateClientDto: UpdateClientDto,
+  ) {
+    return this.clientService.update(company_id, client_id, updateClientDto);
   }
 
   @Delete(':client_id')

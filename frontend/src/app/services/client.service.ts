@@ -1,43 +1,89 @@
-import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { inject, Injectable } from '@angular/core';
+import { catchError, Observable } from 'rxjs';
 import { Client } from '../models/client.model';
-import { MockDataService } from './mock-data.services';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../config/environment.config';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class ClientService {
-  constructor(private mockData: MockDataService) {} //faut replacer ça par les vrais data 
+  private readonly http = inject(HttpClient);
+  private readonly API_URL = `${environment.apiUrl}`;
 
-  getClients(): Observable<Client[]> {
-    return this.mockData.clients$;
+  getClients(companyId: number): Observable<Client[]> {
+    return this.http.get<Client[]>(`${this.API_URL}/company/${companyId}/clients`).pipe(
+      catchError((error) => {
+        console.error('Erreur lors de la recuperation des clients', error);
+        throw error;
+      })
+    );
   }
 
-  getClientById(id: string): Client | undefined {
-    return this.mockData.getClients().find(c => c.id === id);
+  getClientById(companyId: number, clientId: string): Observable<Client> {
+    return this.http.get<Client>(`${this.API_URL}/company/${companyId}/clients/${clientId}`).pipe(
+      catchError((error) => {
+        console.error('Erreur lors de la recuperation du client', error);
+        throw error;
+      })
+    );
   }
 
-  addClient(client: Omit<Client, 'id' | 'createdAt'>): void {
-    const clients = this.mockData.getClients();
-    const newClient: Client = {
-      ...client,
-      id: Date.now().toString(),
-      createdAt: new Date()
-    };
-    this.mockData.updateClients([...clients, newClient]);
+  createClient(
+    companyId: number,
+    client: Omit<Client, 'id' | 'company_id' | 'archived' | 'created_at' | 'updated_at'>
+  ): Observable<Client> {
+    return this.http.post<Client>(`${this.API_URL}/company/${companyId}/clients`, client).pipe(
+      catchError((error) => {
+        console.error('Erreur lors de la création du client', error);
+        throw error;
+      })
+    );
   }
 
-  updateClient(id: string, client: Partial<Client>): void {
-    const clients = this.mockData.getClients();
-    const index = clients.findIndex(c => c.id === id);
-    if (index !== -1) {
-      clients[index] = { ...clients[index], ...client };
-      this.mockData.updateClients([...clients]);
-    }
+  updateClient(
+    companyId: number,
+    clientId: string,
+    client: Partial<Omit<Client, 'id' | 'company_id' | 'created_at' | 'updated_at'>>
+  ): Observable<Client> {
+    return this.http
+      .patch<Client>(`${this.API_URL}/company/${companyId}/clients/${clientId}`, client)
+      .pipe(
+        catchError((error) => {
+          console.error('Erreur lors de la mise à jour du client', error);
+          throw error;
+        })
+      );
   }
 
-  deleteClient(id: string): void {
-    const clients = this.mockData.getClients().filter(c => c.id !== id);
-    this.mockData.updateClients(clients);
+  archiveClient(companyId: number, clientId: string): Observable<Client> {
+    return this.http
+      .patch<Client>(`${this.API_URL}/company/${companyId}/clients/${clientId}/archive`, {})
+      .pipe(
+        catchError((error) => {
+          console.error("Erreur lors de l'archivage du client", error);
+          throw error;
+        })
+      );
+  }
+
+  unarchiveClient(companyId: number, clientId: string): Observable<Client> {
+    return this.http
+      .patch<Client>(`${this.API_URL}/company/${companyId}/clients/${clientId}/unarchive`, {})
+      .pipe(
+        catchError((error) => {
+          console.error('Erreur lors du désarchivage du client', error);
+          throw error;
+        })
+      );
+  }
+
+  deleteClient(companyId: number, clientId: string): Observable<void> {
+    return this.http.delete<void>(`${this.API_URL}/company/${companyId}/clients/${clientId}`).pipe(
+      catchError((error) => {
+        console.error('Erreur lors de la suppression du client', error);
+        throw error;
+      })
+    );
   }
 }

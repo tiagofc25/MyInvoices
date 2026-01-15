@@ -107,6 +107,12 @@ export class ClientService {
     return await this.clientRepository.save(client);
   }
 
+  async unarchive(company_id: number, client_id: number): Promise<Client> {
+    const client = await this.findOne(company_id, client_id);
+    client.archived = false;
+    return await this.clientRepository.save(client);
+  }
+
   async findInvoices(
     company_id: number,
     client_id: number,

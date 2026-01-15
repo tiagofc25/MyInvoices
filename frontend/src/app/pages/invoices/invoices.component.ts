@@ -11,6 +11,7 @@ import { DialogModule } from 'primeng/dialog';
 import { TooltipModule } from 'primeng/tooltip';
 import { MessageService, ConfirmationService, MenuItem } from 'primeng/api';
 import { Invoice, InvoiceStatus } from '../../models/invoice.model';
+import { Client } from '../../models/client.model';
 import { InvoiceService } from '../../services/invoice.service';
 
 @Component({
@@ -44,9 +45,9 @@ import { InvoiceService } from '../../services/invoice.service';
           <!-- Client Info -->
           <div class="preview-client">
             <h3>Facturé à:</h3>
-            <p><strong>{{ selectedInvoice.client?.companyName || 'Client #' + selectedInvoice.clientId }}</strong></p>
-            <p>{{ selectedInvoice.client?.address }}</p>
-            <p *ngIf="selectedInvoice.client?.vatNumber">TVA: {{ selectedInvoice.client?.vatNumber }}</p>
+            <p><strong>{{ selectedInvoice.client?.name || 'Client #' + selectedInvoice.clientId }}</strong></p>
+            <p>{{ formatClientAddress(selectedInvoice.client) }}</p>
+            <p *ngIf="selectedInvoice.client?.tva_number">TVA: {{ selectedInvoice.client?.tva_number }}</p>
           </div>
           
           <!-- Items Table -->
@@ -152,7 +153,7 @@ import { InvoiceService } from '../../services/invoice.service';
           <ng-template pTemplate="body" let-invoice>
             <tr class="invoice-row" (click)="viewInvoice(invoice)">
               <td><strong>{{ invoice.invoiceNumber || 'Brouillon' }}</strong></td>
-              <td>{{ invoice.client?.companyName || 'Client #' + invoice.clientId }}</td>
+              <td>{{ invoice.client?.name || 'Client #' + invoice.clientId }}</td>
               <td>{{ invoice.issueDate | date:'dd/MM/yyyy' }}</td>
               <td>{{ invoice.dueDate | date:'dd/MM/yyyy' }}</td>
               <td><strong>{{ invoice.totalTTC | currency:'EUR':'symbol':'1.2-2':'fr' }}</strong></td>
@@ -504,6 +505,12 @@ export class InvoicesComponent implements OnInit {
       case 'Paid': return 'Payée';
       default: return status;
     }
+  }
+
+  formatClientAddress(client: Client | undefined): string {
+    if (!client) return '';
+    const parts = [client.street, client.postal_code, client.city].filter(part => part);
+    return parts.join(', ');
   }
 
   getStatusSeverity(status: string): 'success' | 'secondary' | 'info' | 'warn' | 'danger' | 'contrast' | undefined {

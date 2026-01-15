@@ -13,23 +13,37 @@ export class MockDataService {
   private mockClients: Client[] = [
     {
       id: '1',
-      companyName: 'TechCorp Solutions',
-      siret: '12345678901234',
-      vatNumber: 'FR12345678901',
-      address: '123 Avenue des Champs-Élysées, 75008 Paris',
+      company_id: 1,
+      name: 'TechCorp Solutions',
+      company_registration_number: '12345678901234',
+      tva_number: 'FR12345678901',
+      street_number: '123',
+      street: 'Avenue des Champs-Élysées',
+      postal_code: '75008',
+      city: 'Paris',
+      country: 'FR',
       email: 'contact@techcorp.fr',
-      phone: '+33 1 23 45 67 89',
-      createdAt: new Date('2024-01-15')
+      phone_number: '+33 1 23 45 67 89',
+      archived: false,
+      created_at: new Date('2024-01-15'),
+      updated_at: new Date('2024-01-15')
     },
     {
       id: '2',
-      companyName: 'Digital Innovate',
-      siret: '98765432109876',
-      vatNumber: 'FR98765432109',
-      address: '456 Rue de la République, 69002 Lyon',
+      company_id: 1,
+      name: 'Digital Innovate',
+      company_registration_number: '98765432109876',
+      tva_number: 'FR98765432109',
+      street_number: '456',
+      street: 'Rue de la République',
+      postal_code: '69002',
+      city: 'Lyon',
+      country: 'FR',
       email: 'info@digitalinnovate.fr',
-      phone: '+33 4 78 90 12 34',
-      createdAt: new Date('2024-02-20')
+      phone_number: '+33 4 78 90 12 34',
+      archived: false,
+      created_at: new Date('2024-02-20'),
+      updated_at: new Date('2024-02-20')
     }
   ];
 
