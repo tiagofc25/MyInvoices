@@ -104,6 +104,21 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/clients/clients.component').then((m) => m.ClientsComponent),
       },
+      {
+        path: 'clients/new',
+        loadComponent: () =>
+          import('./pages/clients/client-form.component').then((m) => m.ClientFormComponent),
+      },
+      {
+        path: 'clients/:id',
+        loadComponent: () =>
+          import('./pages/clients/client-detail.component').then((m) => m.ClientDetailComponent),
+      },
+      {
+        path: 'clients/:id/edit',
+        loadComponent: () =>
+          import('./pages/clients/client-form.component').then((m) => m.ClientFormComponent),
+      },
     ],
   },
 
