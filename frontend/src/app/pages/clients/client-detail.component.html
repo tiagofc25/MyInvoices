@@ -1,0 +1,222 @@
+<p-toast position="top-right"></p-toast>
+<p-confirmDialog></p-confirmDialog>
+
+<div class="client-detail-page">
+  <div class="page-header">
+    <div class="header-left">
+      <button
+        pButton
+        pRipple
+        icon="pi pi-arrow-left"
+        label="Retour"
+        class="p-button-text"
+        (click)="goBack()"
+      ></button>
+      <div class="header-title">
+        <h1 class="page-title">Détails du client</h1>
+        <p class="page-subtitle">Informations complètes</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button 
+        pButton 
+        pRipple 
+        label="Modifier" 
+        icon="pi pi-pencil" 
+        class="p-button-outlined"
+        (click)="editClient()"
+        [disabled]="processing()"
+      ></button>
+      @if (client()) {
+        @if (!client()!.archived) {
+          <button 
+            pButton 
+            pRipple 
+            label="Archiver" 
+            icon="pi pi-inbox" 
+            class="p-button-outlined p-button-warning"
+            (click)="confirmArchive()"
+            [disabled]="processing()"
+          ></button>
+        } @else {
+          <button 
+            pButton 
+            pRipple 
+            label="Désarchiver" 
+            icon="pi pi-undo" 
+            class="p-button-outlined"
+            (click)="confirmUnarchive()"
+            [disabled]="processing()"
+          ></button>
+        }
+      }
+      <button 
+        pButton 
+        pRipple 
+        label="Supprimer" 
+        icon="pi pi-trash" 
+        class="p-button-outlined p-button-danger"
+        (click)="confirmDelete()"
+        [disabled]="processing()"
+      ></button>
+    </div>
+  </div>
+
+  @if (loading()) {
+  <div class="loading-state">
+    <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
+    <p>Chargement...</p>
+  </div>
+  } @if (error()) {
+  <div class="error-state">
+    <div class="error-icon">
+      <i class="pi pi-exclamation-triangle"></i>
+    </div>
+    <h3>Erreur</h3>
+    <p>{{ error() }}</p>
+    <button pButton label="Retour" icon="pi pi-arrow-left" (click)="goBack()"></button>
+  </div>
+  } @if (!loading() && !error() && client()) {
+  <div class="client-detail-content">
+    <div class="client-card">
+      <div class="client-header">
+        <div class="client-icon-large">
+          <i class="pi pi-building"></i>
+        </div>
+        <div class="client-info-header">
+          <h2>{{ client()!.name }}</h2>
+          <p class="client-registration">{{ client()!.company_registration_number }}</p>
+        </div>
+      </div>
+
+      <div class="client-details">
+        <div class="detail-section">
+          <h3 class="section-title">
+            <i class="pi pi-info-circle"></i>
+            Informations générales
+          </h3>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <span class="detail-label">Nom</span>
+              <span class="detail-value">{{ client()!.name }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Numéro d'enregistrement</span>
+              <span class="detail-value">{{ client()!.company_registration_number }}</span>
+            </div>
+            @if (client()!.tva_number) {
+            <div class="detail-item">
+              <span class="detail-label">Numéro TVA</span>
+              <span class="detail-value">{{ client()!.tva_number }}</span>
+            </div>
+            } @if (client()!.activity_category) {
+            <div class="detail-item">
+              <span class="detail-label">Catégorie d'activité</span>
+              <span class="detail-value">{{ client()!.activity_category }}</span>
+            </div>
+            }
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h3 class="section-title">
+            <i class="pi pi-map-marker"></i>
+            Adresse
+          </h3>
+          <div class="detail-grid">
+            @if (client()!.street_number || client()!.street) {
+            <div class="detail-item">
+              <span class="detail-label">Rue</span>
+              <span class="detail-value">{{ getStreetAddress() }}</span>
+            </div>
+            } @if (client()!.postal_code) {
+            <div class="detail-item">
+              <span class="detail-label">Code postal</span>
+              <span class="detail-value">{{ client()!.postal_code }}</span>
+            </div>
+            } @if (client()!.city) {
+            <div class="detail-item">
+              <span class="detail-label">Ville</span>
+              <span class="detail-value">{{ client()!.city }}</span>
+            </div>
+            } @if (client()!.country) {
+            <div class="detail-item">
+              <span class="detail-label">Pays</span>
+              <span class="detail-value">{{ client()!.country }}</span>
+            </div>
+            }
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h3 class="section-title">
+            <i class="pi pi-phone"></i>
+            Contact
+          </h3>
+          <div class="detail-grid">
+            @if (client()!.email) {
+            <div class="detail-item">
+              <span class="detail-label">Email</span>
+              <span class="detail-value">
+                <a [href]="'mailto:' + client()!.email">{{ client()!.email }}</a>
+              </span>
+            </div>
+            } @if (client()!.phone_number) {
+            <div class="detail-item">
+              <span class="detail-label">Téléphone</span>
+              <span class="detail-value">
+                <a [href]="'tel:' + client()!.phone_number">{{ client()!.phone_number }}</a>
+              </span>
+            </div>
+            }
+          </div>
+        </div>
+
+        @if (client()!.notes) {
+        <div class="detail-section">
+          <h3 class="section-title">
+            <i class="pi pi-file-edit"></i>
+            Notes
+          </h3>
+          <div class="notes-content">
+            <p>{{ client()!.notes }}</p>
+          </div>
+        </div>
+        }
+
+        <div class="detail-section">
+          <h3 class="section-title">
+            <i class="pi pi-clock"></i>
+            Informations système
+          </h3>
+          <div class="detail-grid">
+            @if (client()!.created_at) {
+            <div class="detail-item">
+              <span class="detail-label">Date de création</span>
+              <span class="detail-value">{{
+                client()!.created_at | date : 'dd/MM/yyyy à HH:mm'
+              }}</span>
+            </div>
+            } @if (client()!.updated_at) {
+            <div class="detail-item">
+              <span class="detail-label">Dernière modification</span>
+              <span class="detail-value">{{
+                client()!.updated_at | date : 'dd/MM/yyyy à HH:mm'
+              }}</span>
+            </div>
+            }
+            <div class="detail-item">
+              <span class="detail-label">Statut</span>
+              <span class="detail-value">
+                <span [class]="'status-badge ' + (client()!.archived ? 'archived' : 'active')">
+                  {{ client()!.archived ? 'Archivé' : 'Actif' }}
+                </span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+</div>
