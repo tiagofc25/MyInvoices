@@ -7,6 +7,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { MenuModule } from 'primeng/menu';
 import { CompanyService } from '../services/company.service';
 import { NavigationService } from '../services/navigation.service';
+import { AuthService } from '../services/auth.service';
 import { Company } from '../models/company.model';
 
 interface NavMenuItem {
@@ -577,6 +578,7 @@ export class LayoutComponent implements OnInit {
   private companyService = inject(CompanyService);
   private router = inject(Router);
   private navigationService = inject(NavigationService);
+  private authService = inject(AuthService);
 
   menuSections: MenuSection[] = [
     {
@@ -700,6 +702,15 @@ export class LayoutComponent implements OnInit {
   }
 
   logout(): void {
-    this.router.navigate(['/login']);
+    this.authService.logout().subscribe({
+      next: () => {
+        // La navigation vers /login est déjà gérée dans le service
+      },
+      error: (error) => {
+        console.error('Erreur lors de la déconnexion:', error);
+        // Même en cas d'erreur, on nettoie les données locales et on navigue
+        this.router.navigate(['/login']);
+      },
+    });
   }
 }
